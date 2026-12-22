@@ -210,7 +210,7 @@ function topbar() {
   const u = DB.user(S.session.userId), sh = DB.shift();
   const st = S.data.settings;
   return '<div class="topbar">' +
-    '<div class="brand"><div class="logo">HM</div><div><div class="bname">HM Fly</div><div class="bsub">برنامج إدارة الصيدليات</div></div></div>' +
+    '<div class="brand"><img class="logo" src="icon.png" alt="HM Fly"><div><div class="bname">HM Fly</div><div class="bsub">برنامج إدارة الصيدليات</div></div></div>' +
     '<div class="nav">' + NAV.map(n => '<button data-nav="' + n.id + '" class="' + (S.ui.screen === n.id ? 'on' : '') + '">' + n.label + ' <span class="k">' + n.k + '</span></button>').join('') + '</div>' +
     '<div class="topinfo">' +
     '<span class="ph">' + esc(st.pharmacy.name) + (st.pharmacy.branch ? ' — ' + esc(st.pharmacy.branch) : '') + '</span>' +
