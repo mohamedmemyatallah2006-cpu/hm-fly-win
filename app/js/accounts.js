@@ -4,6 +4,13 @@ Screens.accounts = function () {
   const list = S.data.accounts.filter(a => a.type === tab);
   const totalDue = S.data.accounts.filter(a => a.type === 'customer' && a.balance > 0).reduce((x, a) => x + a.balance, 0);
   const totalOwed = S.data.accounts.filter(a => a.type === 'supplier' && a.balance < 0).reduce((x, a) => x + Math.abs(a.balance), 0);
+  const TITLES = { customer: 'العملاء', supplier: 'الموردين', ins: 'شركات التأمين', exp: 'المصروفات' };
+  const isExp = tab === 'exp';
+  const expList = (S.data.expenses || []).slice().sort((a, b) => String(b.at || b.date).localeCompare(String(a.at || a.date)));
+  const expTotal = expList.reduce((x, e) => x + (e.amount != null ? e.amount : (e.total || 0)), 0);
+  const expRows = expList.map(e => '<tr><td class="num mini">' + dstr(e.at || e.date) + '</td><td><b>' + esc(e.kind || '') + '</b></td>' +
+    '<td>' + esc(e.note || '') + '</td><td class="num money bad">' + fmt(e.amount != null ? e.amount : (e.total || 0)) + '</td>' +
+    '<td class="c mini">' + esc((DB.user(e.userId) || {}).name || '') + '</td></tr>').join('');
   const rows = list.map(a => '<tr><td><b>' + esc(a.name) + '</b></td><td class="num mini">' + esc(a.phone) + '</td>' +
     '<td class="num money ' + (a.balance > 0 ? 'bad' : '') + '">' + fmt(Math.abs(a.balance)) + '</td>' +
     '<td class="c"><span class="badge ' + (a.balance > 0 ? 'red' : a.balance < 0 ? 'gold' : 'green') + '">' + (a.balance > 0 ? 'عليه' : a.balance < 0 ? 'ليه' : 'مسدد') + '</span></td>' +
@@ -20,10 +27,14 @@ Screens.accounts = function () {
     '<button class="' + (tab === 'supplier' ? 'on' : '') + '" data-tab="supplier">الموردين (لهم فلوس)</button>' +
     '<button data-tab="ins">شركات التأمين</button><button data-tab="exp">المصروفات</button></div>' +
     '<button class="btn primary block" style="margin-top:10px" data-newac>حساب جديد</button></div></div></div>' +
-    '<div class="col grow"><div class="panel grow"><div class="ph">' + (tab === 'customer' ? 'العملاء' : 'الموردين') + ' <span class="badge" style="margin-right:auto">' + list.length + '</span></div>' +
-    '<div class="tbl-wrap"><table class="grid">' + cols([0,120,90,80,210]) + '><thead><tr><th>الاسم</th><th>الهاتف</th><th>الرصيد</th><th class="c">الحالة</th><th class="c">إجراءات</th></tr></thead><tbody>' +
-    (rows || '<tr><td colspan="5"><div class="empty">مفيش حسابات في القسم ده</div></td></tr>') + '</tbody></table></div>' +
-    '<div class="pf"><span class="mini">الرصيد الموجب = على العميل. السالب = ليه عندك.</span></div></div></div></div>';
+    '<div class="col grow"><div class="panel grow"><div class="ph">' + (TITLES[tab] || 'الحسابات') + ' <span class="badge" style="margin-right:auto">' + (isExp ? expList.length : list.length) + '</span></div>' +
+    (isExp
+      ? '<div class="tbl-wrap"><table class="grid">' + cols([90,0,0,90,110]) + '><thead><tr><th>التاريخ</th><th>البند</th><th>البيان</th><th class="c">المبلغ</th><th class="c">الموظف</th></tr></thead><tbody>' +
+        (expRows || '<tr><td colspan="5"><div class="empty">مفيش مصروفات مسجلة</div></td></tr>') + '</tbody></table></div>' +
+        '<div class="pf"><span class="mini">إجمالي المصروفات: <b class="num">' + fmt(expTotal) + '</b> ج.م</span></div>'
+      : '<div class="tbl-wrap"><table class="grid">' + cols([0,120,90,80,210]) + '><thead><tr><th>الاسم</th><th>الهاتف</th><th>الرصيد</th><th class="c">الحالة</th><th class="c">إجراءات</th></tr></thead><tbody>' +
+        (rows || '<tr><td colspan="5"><div class="empty">مفيش حسابات في القسم ده</div></td></tr>') + '</tbody></table></div>' +
+        '<div class="pf"><span class="mini">الرصيد الموجب = على العميل. السالب = ليه عندك.</span></div>') + '</div></div></div>';
 
   return {
     html,
