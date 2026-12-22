@@ -6,5 +6,7 @@ contextBridge.exposeInMainWorld('hmfly', {
   dataPath: null,
   quit: () => ipcRenderer.send('app:quit'),
   version: () => ipcRenderer.invoke('app:version'),
-  printHtml: (html, mode) => ipcRenderer.invoke('print:html', { html: html, mode: mode || 'receipt' })
+  printHtml: (html, mode) => ipcRenderer.invoke('print:html', { html: html, mode: mode || 'receipt' }),
+  saveReportPdf: (html, name, opts) => ipcRenderer.invoke('report:pdf', Object.assign({ html: html, name: name }, opts || {})),
+  shareWhatsApp: (text) => ipcRenderer.invoke('report:whatsapp', { text: text })
 });
