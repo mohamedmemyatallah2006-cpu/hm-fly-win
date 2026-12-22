@@ -261,6 +261,32 @@ const TEST_SCRIPT = `
     await new Promise(r => setTimeout(r, 60));
     ok('theme back to wine', !document.body.classList.contains('theme-mint') && !document.body.classList.contains('theme-dark') && themeId() === 'wine', 'class=' + document.body.className);
 
+    // أنواع العلاج page
+    const typesAll = classNames();
+    ok('types list', typesAll.length >= 15, 'types=' + typesAll.length);
+    S.ui.screen = 'classes'; S.ui.classSel = ''; S.ui.classQuery = ''; render();
+    await new Promise(r => setTimeout(r, 160));
+    ok('type cards render', document.querySelectorAll('[data-cls]').length === typesAll.length, 'cards=' + document.querySelectorAll('[data-cls]').length + ' types=' + typesAll.length);
+    const tName = typesAll[1];
+    S.ui.classSel = tName; render();
+    await new Promise(r => setTimeout(r, 160));
+    const inType = S.data.items.filter(i => String(i.drugClass || '').trim() === tName).length;
+    const shownRows = document.querySelectorAll('table.grid tbody tr').length;
+    ok('type page lists its items', shownRows === Math.max(1, inType), 'rows=' + shownRows + ' items=' + inType);
+    document.getElementById('clsNote').value = 'ملاحظة اختبار للمتدرب';
+    document.querySelector('[data-clsnote]').click();
+    await new Promise(r => setTimeout(r, 150));
+    ok('type note saved', (S.data.settings.drugClassNotes || {})[tName] === 'ملاحظة اختبار للمتدرب', String((S.data.settings.drugClassNotes || {})[tName]));
+    const beforeAdd = S.data.items.filter(i => String(i.drugClass || '').trim() === tName).length;
+    document.querySelector('[data-clsadd]').click();
+    await new Promise(r => setTimeout(r, 220));
+    const addBtns = document.querySelectorAll('[data-add]');
+    ok('add-to-type dialog opens', addBtns.length > 0, 'candidates=' + addBtns.length);
+    if (addBtns.length) { addBtns[0].click(); await new Promise(r => setTimeout(r, 220)); }
+    ok('item added to type', S.data.items.filter(i => String(i.drugClass || '').trim() === tName).length === beforeAdd + 1, beforeAdd + ' -> ' + S.data.items.filter(i => String(i.drugClass || '').trim() === tName).length);
+    const cmask = document.querySelector('.mask'); if (cmask) cmask.remove();
+    S.ui.classSel = ''; render();
+
     // daily report: data, HTML, WhatsApp text, real PDF through the main process
     const drep = dailyReportData();
     ok('daily report data', typeof drep.salesTotal === 'number' && drep.invoices >= 1 && !!drep.pharmacy.name, 'sales=' + drep.salesTotal + ' inv=' + drep.invoices + ' shifts=' + drep.shifts.length + ' shorts=' + drep.shortages.length);
