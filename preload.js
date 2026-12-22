@@ -6,5 +6,5 @@ contextBridge.exposeInMainWorld('hmfly', {
   dataPath: null,
   quit: () => ipcRenderer.send('app:quit'),
   version: () => ipcRenderer.invoke('app:version'),
-  printHtml: (html) => ipcRenderer.invoke('print:html', html)
+  printHtml: (html, mode) => ipcRenderer.invoke('print:html', { html: html, mode: mode || 'receipt' })
 });
