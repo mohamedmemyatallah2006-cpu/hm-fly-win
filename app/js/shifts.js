@@ -36,7 +36,7 @@ Screens.shifts = function () {
     '<div class="tot-row"><span>مصروفات من الدرج</span><span class="num">0.00</span></div>' +
     '<div class="tot-row net"><span>المتوقع في الدرج</span><span class="num v">' + fmt(expected) + '</span></div></div></div></div></div>' +
     '<div class="panel" style="max-height:200px"><div class="ph">آخر الورديات <span class="sub" style="margin-right:auto">آخر 4 أيام</span></div>' +
-    '<div class="tbl-wrap"><table><thead><tr><th>التاريخ</th><th>الكاشير</th><th>العهدة</th><th>المبيعات</th><th>العدد</th><th>الفرق</th><th class="c">الحالة</th></tr></thead><tbody>' +
+    '<div class="tbl-wrap"><table class="grid">' + cols([100,0,90,90,60,80,80]) + '><thead><tr><th>التاريخ</th><th>الكاشير</th><th>العهدة</th><th>المبيعات</th><th>العدد</th><th>الفرق</th><th class="c">الحالة</th></tr></thead><tbody>' +
     (rows || '<tr><td colspan="7"><div class="empty">مفيش ورديات مقفلة</div></td></tr>') + '</tbody></table></div></div>';
   return {
     html,
