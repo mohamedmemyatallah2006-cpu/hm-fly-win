@@ -8,5 +8,10 @@ contextBridge.exposeInMainWorld('hmfly', {
   version: () => ipcRenderer.invoke('app:version'),
   printHtml: (html, mode) => ipcRenderer.invoke('print:html', { html: html, mode: mode || 'receipt' }),
   saveReportPdf: (html, name, opts) => ipcRenderer.invoke('report:pdf', Object.assign({ html: html, name: name }, opts || {})),
-  shareWhatsApp: (text) => ipcRenderer.invoke('report:whatsapp', { text: text })
+  shareWhatsApp: (text) => ipcRenderer.invoke('report:whatsapp', { text: text }),
+  demoBackup: {
+    write: (json) => ipcRenderer.invoke('demo:backup-write', json),
+    read: () => ipcRenderer.invoke('demo:backup-read'),
+    clear: () => ipcRenderer.invoke('demo:backup-clear')
+  }
 });
