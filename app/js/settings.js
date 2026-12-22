@@ -33,7 +33,7 @@ Screens.settings = function () {
   } else if (tab === 'users') {
     body = '<div class="panel grow"><div class="ph">المستخدمون والصلاحيات <span class="badge" style="margin-right:auto">' + S.data.users.length + '</span>' +
       '<button class="btn sm primary" data-adduser style="margin-right:8px">مستخدم جديد</button></div>' +
-      '<div class="tbl-wrap"><table><thead><tr><th>الاسم</th><th>الدور</th><th class="c">التقارير</th><th class="c">الإعدادات</th><th class="c">تعديل السعر</th><th class="c">الخصم</th><th class="c">حذف سطر</th><th class="c">—</th></tr></thead><tbody>' +
+      '<div class="tbl-wrap"><table class="grid">' + cols([0,90,80,80,80,80,80,110]) + '><thead><tr><th>الاسم</th><th>الدور</th><th class="c">التقارير</th><th class="c">الإعدادات</th><th class="c">تعديل السعر</th><th class="c">الخصم</th><th class="c">حذف سطر</th><th class="c">—</th></tr></thead><tbody>' +
       S.data.users.map(u => '<tr><td><b>' + esc(u.name) + '</b></td><td>' + esc(u.role) + '</td>' +
         ['reports', 'settings', 'price', 'discount', 'delete'].map(k => '<td class="c">' + (u.can[k] ? '✔' : '—') + '</td>').join('') +
         '<td class="c"><button class="btn sm" data-pin="' + u.id + '">كلمة المرور</button></td></tr>').join('') +
@@ -58,7 +58,7 @@ Screens.settings = function () {
       '<div class="grid2" style="margin-top:8px"><button class="btn primary" data-act>تفعيل الكود</button><button class="btn" data-copy>نسخ رقم الرخصة</button></div>' +
       '<div class="mini" style="margin-top:10px">الكود بيشتغل أوفلاين. لو البرنامج اتوصل بالنت بيتأكد من قائمة الأكواد على السيرفر — لو الاشتراك متوقف بيتقفل عند العميل.</div></div></div>';
   } else if (tab === 'keys') {
-    body = '<div class="panel grow"><div class="ph">الاختصارات</div><div class="tbl-wrap"><table><thead><tr><th>الاختصار</th><th>الوظيفة</th><th>الشاشة</th></tr></thead><tbody>' +
+    body = '<div class="panel grow"><div class="ph">الاختصارات</div><div class="tbl-wrap"><table class="grid">' + cols([90,0,200]) + '><thead><tr><th>الاختصار</th><th>الوظيفة</th><th>الشاشة</th></tr></thead><tbody>' +
       [['F1', 'البيع', 'كل الشاشات'], ['Alt+2', 'الأصناف', 'كل الشاشات'], ['Alt+3', 'المخزون', 'كل الشاشات'], ['Alt+4', 'النواقص', 'كل الشاشات'],
        ['Alt+5', 'الحسابات', 'كل الشاشات'], ['Alt+6', 'التقارير', 'كل الشاشات'], ['Alt+7', 'الإعدادات', 'كل الشاشات'],
        ['F2', 'بحث', 'البيع / الأصناف / المخزون'], ['F3', 'العميل', 'البيع'], ['F4', 'دفع', 'البيع'], ['F6', 'خصم', 'البيع'],
