@@ -2,7 +2,8 @@
 Screens.cashier = function () {
   const cart = S.ui.cart, st = S.data.settings;
   const sub = cart.reduce((a, l) => a + l.price * l.qty, 0);
-  const disc = S.ui.discount || 0;
+  const pct = S.ui.discountPct || 0;
+  const disc = Math.round(sub * pct) / 100;
   const total = Math.max(0, sub - disc);
   const paid = S.ui.paid || 0;
   const cust = S.ui.customer;
@@ -44,7 +45,7 @@ Screens.cashier = function () {
     '<div class="tot-row"><span>عدد الأصناف</span><span class="num v">' + cart.length + '</span></div>' +
     '<div class="tot-row"><span>عدد القطع</span><span class="num v">' + cart.reduce((a, l) => a + l.qty, 0) + '</span></div>' +
     '<div class="tot-row"><span>الإجمالي</span><span class="num v">' + fmt(sub) + ' ج.م</span></div>' +
-    '<div class="tot-row"><span>خصم <span class="mini">F6</span></span><span class="num v bad">' + (disc ? '− ' + fmt(disc) : '0.00') + '</span></div>' +
+    '<div class="tot-row"><span>خصم <span class="mini">F6</span></span><span class="num v bad">' + (pct ? pct + '% — ' + fmt(disc) + ' ج.م' : '0%') + '</span></div>' +
     '<div class="tot-row"><span>ص.ق.م معفاة</span><span class="num v">0.00</span></div>' +
     '<div class="tot-row net"><span>الصافي المستحق</span><span class="num v">' + fmt(total) + '</span></div>' +
     '<div class="tot-row" style="margin-top:6px"><span>المدفوع</span><span class="num v">' + fmt(paid) + '</span></div>' +
@@ -86,7 +87,7 @@ Screens.cashier = function () {
       $('[data-print]').onclick = () => printLast();
       $('[data-hold]').onclick = holdCart;
       $('[data-recall]').onclick = recallCart;
-      $('[data-cancel]').onclick = () => { if (!S.ui.cart.length) return toast('الفاتورة فاضية أصلاً'); S.ui.cart = []; S.ui.discount = 0; S.ui.paid = 0; render(); };
+      $('[data-cancel]').onclick = () => { if (!S.ui.cart.length) return toast('الفاتورة فاضية أصلاً'); S.ui.cart = []; S.ui.discountPct = 0; S.ui.paid = 0; render(); };
       $('[data-free]').onclick = freeItemDialog;
       $('[data-ret]').onclick = () => returnDialog();
       $('[data-cust]').onclick = () => customerPick('insurance');
@@ -113,11 +114,13 @@ function addToCart(it) {
 function paymentDialog() {
   if (!S.ui.cart.length) { toast('الفاتورة فاضية — مفيش حاجة تتدفع', 'bad'); return; }
   const sub = S.ui.cart.reduce((a, l) => a + l.price * l.qty, 0);
-  const total = Math.max(0, sub - (S.ui.discount || 0));
+  const pct = S.ui.discountPct || 0;
+  const discAmt = Math.round(sub * pct) / 100;
+  const total = Math.max(0, sub - discAmt);
   modal({
     title: 'دفع الفاتورة', width: 460,
     body: '<div class="tot-row"><span>الإجمالي</span><span class="num v">' + fmt(sub) + '</span></div>' +
-      '<div class="tot-row"><span>الخصم</span><span class="num v">' + fmt(S.ui.discount || 0) + '</span></div>' +
+      '<div class="tot-row"><span>الخصم (' + pct + '%)</span><span class="num v">' + fmt(discAmt) + '</span></div>' +
       '<div class="tot-row net"><span>المطلوب</span><span class="num v">' + fmt(total) + '</span></div>' +
       '<div class="grid2" style="margin-top:10px"><div class="field"><label>المدفوع</label><input id="paid" class="num" value="' + total.toFixed(2) + '" style="text-align:center;font-size:16px"></div>' +
       '<div class="field"><label>طريقة الدفع</label><select id="pay"><option value="cash">نقدي</option><option value="card">فيزا / ماستر</option><option value="insurance">تأمين (آجل)</option><option value="wallet">محفظة إلكترونية</option></select></div></div>' +
@@ -150,7 +153,7 @@ function finishSale(o) {
     id: uid('inv'), no, date: nowISO(), shiftId: shift.id, userId: S.session.userId, type: 'sale',
     pay: o.method, customerName: o.cname || 'عميل نقدي', customerId: null,
     lines: S.ui.cart.map(l => ({ itemId: l.itemId, name: l.name, batch: l.batch, expiry: l.expiry, qty: l.qty, price: l.price, total: l.price * l.qty, cost: l.cost || 0 })),
-    subtotal: o.sub, discount: S.ui.discount || 0, total: o.total, paid: o.paid, change: Math.max(0, o.paid - o.total)
+    subtotal: o.sub, discount: Math.round(o.sub * (S.ui.discountPct || 0)) / 100, discountPct: S.ui.discountPct || 0, total: o.total, paid: o.paid, change: Math.max(0, o.paid - o.total)
   };
   if (o.method === 'insurance' && o.paid < o.total - 0.01) {
     const debt = o.total - o.paid;
@@ -168,7 +171,7 @@ function finishSale(o) {
   shift.sales = (shift.sales || 0) + (o.method === 'cash' ? o.total : 0);
   shift.count = (shift.count || 0) + 1;
   Store.save();
-  S.ui.cart = []; S.ui.discount = 0; S.ui.paid = 0; S.ui.customer = null; S.ui.lastInvoice = inv.id;
+  S.ui.cart = []; S.ui.discountPct = 0; S.ui.paid = 0; S.ui.customer = null; S.ui.lastInvoice = inv.id;
   render();
   toast('تم حفظ الفاتورة رقم ' + no, 'ok');
   receiptDialog(inv);
@@ -186,7 +189,7 @@ function receiptDialog(inv) {
     inv.lines.map(l => '<div style="display:flex;justify-content:space-between"><span>' + esc(l.name) + ' × ' + l.qty + '</span><span class="num">' + fmt(l.total) + '</span></div>').join('') +
     '<div style="border-top:1px dashed #bbb;margin:6px 0"></div>' +
     '<div style="display:flex;justify-content:space-between"><span>الإجمالي</span><span class="num">' + fmt(inv.subtotal) + '</span></div>' +
-    (inv.discount ? '<div style="display:flex;justify-content:space-between"><span>خصم</span><span class="num">− ' + fmt(inv.discount) + '</span></div>' : '') +
+    (inv.discount ? '<div style="display:flex;justify-content:space-between"><span>خصم' + (inv.discountPct ? ' ' + inv.discountPct + '%' : '') + '</span><span class="num">− ' + fmt(inv.discount) + '</span></div>' : '') +
     '<div style="display:flex;justify-content:space-between;font-weight:700;font-size:13px"><span>الصافي</span><span class="num">' + fmt(inv.total) + '</span></div>' +
     '<div style="display:flex;justify-content:space-between"><span>المدفوع</span><span class="num">' + fmt(inv.paid) + '</span></div>' +
     (inv.change ? '<div style="display:flex;justify-content:space-between"><span>الباقي</span><span class="num">' + fmt(inv.change) + '</span></div>' : '') +
@@ -219,8 +222,8 @@ function printLast() {
 function holdCart() {
   if (!S.ui.cart.length) { toast('مفيش فاتورة معلّقة — الفاتورة فاضية', 'bad'); return; }
   S.data.held = S.data.held || [];
-  S.data.held.push({ id: uid('hold'), at: nowISO(), userId: S.session.userId, cart: S.ui.cart, discount: S.ui.discount, customer: S.ui.customer });
-  S.ui.cart = []; S.ui.discount = 0; S.ui.customer = null;
+  S.data.held.push({ id: uid('hold'), at: nowISO(), userId: S.session.userId, cart: S.ui.cart, discountPct: S.ui.discountPct, customer: S.ui.customer });
+  S.ui.cart = []; S.ui.discountPct = 0; S.ui.customer = null;
   Store.save(); render(); toast('الفاتورة اتعُلّقت — استرجعها بـ F9', 'ok');
 }
 function recallCart() {
@@ -234,7 +237,7 @@ function recallCart() {
     onMount(m, close) {
       $$('[data-h]', m).forEach(b => b.onclick = () => {
         const x = h[+b.dataset.h];
-        S.ui.cart = x.cart; S.ui.discount = x.discount; S.ui.customer = x.customer;
+        S.ui.cart = x.cart; S.ui.discountPct = x.discountPct || 0; S.ui.customer = x.customer;
         S.data.held = h.filter(y => y.id !== x.id); Store.save(); close(); render();
       });
     }
