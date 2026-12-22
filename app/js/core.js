@@ -237,6 +237,24 @@ function boot(screenHtml, shortcuts) {
   }, 20000);
 }
 
+const THEMES = [
+  { id: 'wine', name: 'نبيتي وذهبي', desc: 'المظهر الأصلي (HM Fly)', sw: ['#7a2039', '#c9a227', '#f8f2e2'] },
+  { id: 'mint', name: 'أخضر فاتح — مينت', desc: 'هيدر وبارات أخضر غامق مع ذهبي', sw: ['#15503a', '#c9a227', '#eaf6ee'] },
+  { id: 'dark', name: 'أسود فحمي وذهبي', desc: 'فحمي غامق بخط أبيض وذهبي', sw: ['#17181b', '#c9a227', '#f2f3f5'] }
+];
+function themeId() { return (((S.data || {}).settings || {}).ui || {}).theme || 'wine'; }
+function applyTheme() {
+  const t = themeId();
+  const known = THEMES.some(x => x.id === t) ? t : 'wine';
+  document.body.classList.remove('theme-wine', 'theme-mint', 'theme-dark');
+  document.body.classList.add('theme-' + known);
+}
+function setTheme(id) {
+  S.data.settings.ui = S.data.settings.ui || {};
+  S.data.settings.ui.theme = id;
+  Store.save(); applyTheme();
+}
+
 const Screens = {};
 let SHORTCUTS = [];
 function go(name) {
