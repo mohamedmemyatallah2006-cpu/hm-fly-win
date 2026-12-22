@@ -125,7 +125,7 @@ async function bootApp() {
     if (!open) { const sh = { id: uid('sh'), no: S.data.meta.counter.shift++, userId: S.session.userId, label: 'صباحية', openedAt: nowISO(), openingCash: 500, sales: 0, count: 0, returns: 0, diff: 0, status: 'open' }; S.data.shifts.push(sh); }
     S.session.shiftId = DB.openShift().id;
     S.ui.screen = scr;
-    if (scr === 'cashier') { ['it-001','it-003','it-002'].forEach(id => { const it = DB.item(id); const b = S.data.batches.find(x => x.itemId === id && x.qty > 0); if (it && b) S.ui.cart.push({ itemId: id, name: it.name, company: it.company, batch: b.batch, expiry: b.expiry, qty: 1, price: it.price, cost: it.cost }); }); S.ui.cart[1].qty = 3; S.ui.discount = 20; }
+    if (scr === 'cashier') { ['it-001','it-003','it-002'].forEach(id => { const it = DB.item(id); const b = S.data.batches.find(x => x.itemId === id && x.qty > 0); if (it && b) S.ui.cart.push({ itemId: id, name: it.name, company: it.company, batch: b.batch, expiry: b.expiry, qty: 1, price: it.price, cost: it.cost }); }); S.ui.cart[1].qty = 3; S.ui.discountPct = 10; }
     render();
     return;
   }
