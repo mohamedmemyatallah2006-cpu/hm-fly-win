@@ -1,7 +1,8 @@
 /* ===== HM Fly — items list + item card ===== */
 Screens.items = function () {
   const q = (S.ui.itemQuery || '').toLowerCase();
-  const list = S.data.items.filter(i => !q || i.name.toLowerCase().includes(q) || i.nameEn.toLowerCase().includes(q) || String(i.barcode).includes(q) || String(i.code).includes(q));
+  const cls = S.ui.itemClass || '';
+  const list = S.data.items.filter(i => (!cls || i.drugClass === cls) && (!q || i.name.toLowerCase().includes(q) || i.nameEn.toLowerCase().includes(q) || String(i.barcode).includes(q) || String(i.code).includes(q)));
   const rows = list.map(it => {
     const st = DB.itemStatus(it);
     return '<tr data-it="' + it.id + '" class="' + (S.ui.itemSel === it.id ? 'sel' : '') + '">' +
@@ -18,7 +19,8 @@ Screens.items = function () {
 
   const html = '<div class="row grow">' +
     '<div class="col grow"><div class="panel"><div class="ph"><span>الأصناف</span><span class="badge">' + list.length + ' صنف</span>' +
-    '<div style="margin-right:auto;display:flex;gap:6px"><input id="iq" placeholder="بحث بالاسم أو الباركود — F2" value="' + esc(S.ui.itemQuery || '') + '" style="width:260px;height:26px">' +
+    '<div style="margin-right:auto;display:flex;gap:6px"><select id="icls" style="width:170px;height:26px"><option value="">كل الأنواع</option>' + (S.data.settings.drugClasses || []).map(c => '<option value="' + esc(c) + '"' + (cls === c ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select>' +
+    '<input id="iq" placeholder="بحث بالاسم أو الباركود — F2" value="' + esc(S.ui.itemQuery || '') + '" style="width:220px;height:26px">' +
     '<button class="btn sm primary" data-new>صنف جديد <kbd>F5</kbd></button></div></div>' +
     '<div class="tbl-wrap"><table class="grid">' + cols([70,0,102,90,120,90,70,90,90]) + '><thead><tr><th>الكود</th><th>الصنف</th><th>الشركة</th><th>الشكل</th><th>الباركود</th><th class="c">الحالة</th><th>المخزون</th><th>سعر الجمهور</th><th>سعر الشراء</th></tr></thead><tbody>' +
     (rows || '<tr><td colspan="9"><div class="empty">مفيش نتائج</div></td></tr>') + '</tbody></table></div></div></div>' +
@@ -34,12 +36,26 @@ Screens.items = function () {
     html, focus: '#iq',
     shortcuts: [['F2', 'بحث'], ['F5', 'صنف جديد'], ['Ctrl+S', 'حفظ'], ['Ctrl+P', 'طباعة ملصق'], ['F7', 'تعديل'], ['Esc', 'رجوع']],
     after() {
+      const ic = $('#icls'); if (ic) ic.onchange = () => { S.ui.itemClass = ic.value; render(); };
       const iq = $('#iq');
       iq.oninput = () => { S.ui.itemQuery = iq.value; const v = iq.value; render(); const el = $('#iq'); if (el) { el.focus(); el.setSelectionRange(v.length, v.length); } };
       $$('[data-it]').forEach(tr => tr.onclick = () => { S.ui.itemSel = tr.dataset.it; render(); });
       $$('[data-new]').forEach(b => b.onclick = () => newItem());
       const sv = $('[data-save]'); if (sv) sv.onclick = saveItemCard;
       const lb = $('[data-lbl]'); if (lb) lb.onclick = printLabel;
+      const nc = $('[data-newclass]'); if (nc) nc.onclick = () => {
+        modal({
+          title: 'نوع علاج جديد', width: 400,
+          body: '<div class="field"><label>الاسم</label><input id="ncl" placeholder="مثال: مستلزمات أطفال"></div>',
+          footer: '<button class="btn primary" data-ok>إضافة</button><button class="btn" data-close>إلغاء</button>',
+          onMount(m, close) { setTimeout(() => $('#ncl', m).focus(), 40); $('[data-ok]', m).onclick = () => {
+            const v = $('#ncl', m).value.trim(); if (!v) return;
+            S.data.settings.drugClasses = S.data.settings.drugClasses || [];
+            if (!S.data.settings.drugClasses.includes(v)) S.data.settings.drugClasses.push(v);
+            Store.save(); close(); render(); toast('اتضاف نوع العلاج: ' + v, 'ok');
+          }; }
+        });
+      };
     }
   };
 };
@@ -58,9 +74,12 @@ function itemCardHtml(it) {
     '<div class="field"><label>الاسم عربي</label><input id="f-name" value="' + esc(it.name) + '"></div>' +
     '<div class="field"><label>الاسم إنجليزي</label><input id="f-nameEn" value="' + esc(it.nameEn) + '"></div>' +
     '<div class="field"><label>الشركة</label><input id="f-company" value="' + esc(it.company) + '"></div>' +
+    '<div class="field" style="grid-column:1/-1"><label>نوع العلاج</label><div style="display:flex;gap:6px">' +
+    '<select id="f-drugClass" style="flex:1">' + (S.data.settings.drugClasses || []).map(c => '<option value="' + esc(c) + '"' + (it.drugClass === c ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select>' +
+    '<button class="btn sm" data-newclass>نوع جديد</button></div></div>' +
     '<div class="field"><label>الشكل الصيدلي</label><input id="f-form" value="' + esc(it.form) + '"></div>' +
     '<div class="field" style="grid-column:1/-1"><label>المادة الفعالة</label><input id="f-active" value="' + esc(it.active) + '"></div>' +
-    '<div class="field"><label>الباركود</label><input id="f-barcode" class="num" value="' + esc(it.barcode) + '"></div>' +
+    '<div class="field"><label>الباركود الدولي (امسحه من العلبة)</label><input id="f-barcode" class="num" value="' + esc(it.barcode) + '" placeholder="6221006778899"></div>' +
     '<div class="field"><label>عدد الوحدات في العلبة</label><input id="f-unitsPerBox" class="num" value="' + it.unitsPerBox + '"></div>' +
     '<div class="field"><label>الوحدة</label><input id="f-unit" value="' + esc(it.unit) + '"></div>' +
     '<div class="field"><label>الحد الأدنى</label><input id="f-minQty" class="num" value="' + it.minQty + '"></div>' +
@@ -89,7 +108,7 @@ function saveItemCard() {
   const oldPrice = it.price;
   Object.assign(it, {
     name: g('name').trim(), nameEn: g('nameEn').trim(), company: g('company').trim(), form: g('form').trim(),
-    active: g('active').trim(), barcode: g('barcode').trim(), unitsPerBox: num(g('unitsPerBox')), unit: g('unit').trim(),
+    active: g('active').trim(), barcode: g('barcode').trim(), drugClass: g('drugClass'), unitsPerBox: num(g('unitsPerBox')), unit: g('unit').trim(),
     minQty: num(g('minQty')), notes: g('notes'), price: num(g('price')), cost: num(g('cost')), wholesale: num(g('wholesale')),
     exempt: g('exempt') === '1', code: g('code').trim()
   });
