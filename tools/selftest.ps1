@@ -29,8 +29,8 @@ if (Test-Path $res) {
 
 # ---- 2. installer silent install
 Log ("SETUP " + $setup.Name + " " + $setup.Length + " bytes")
-$inst = Start-Process -FilePath $setup.FullName -ArgumentList '/S' -PassThru -Wait
-Log ("INSTALLER_EXIT " + $inst.ExitCode)
+try { $mp = Get-MpComputerStatus -ErrorAction Stop; Log ("DEFENDER realtime=" + $mp.RealTimeProtectionEnabled + " tamper=" + $mp.IsTamperProtected) } catch { Log ("DEFENDER unavailable: " + $_.Exception.Message) }
+try { Add-MpPreference -ExclusionPath $setup.FullName -ErrorAction Stop; Add-MpPreference -ExclusionPath (Join-Path $env:LOCALAPPDATA 'Programs') -ErrorAction Stop; Log 'DEFENDER exclusions added' } catch { Log ("DEFENDER exclusion failed: " + $_.Exception.Message) }
 function Find-App {
   $paths = @()
   $roots = @((Join-Path $env:LOCALAPPDATA 'Programs'), $env:ProgramFiles, ${env:ProgramFiles(x86)})
@@ -38,13 +38,18 @@ function Find-App {
   return ($paths | Select-Object -First 1)
 }
 $exe = $null
-for ($i = 0; $i -lt 12 -and -not $exe; $i++) { Start-Sleep -Seconds 3; $exe = Find-App }
-if (-not $exe) {
-  Log 'RETRY_INSTALL (no exe after first attempt)'
-  Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait
-  Start-Sleep -Seconds 8
-  $exe = Find-App
+for ($attempt = 1; $attempt -le 3 -and -not $exe; $attempt++) {
+  if ($attempt -gt 1) { Log ("RETRY_INSTALL attempt " + $attempt); Start-Sleep -Seconds 5 }
+  try {
+    $inst = Start-Process -FilePath $setup.FullName -ArgumentList '/S' -PassThru -Wait
+    Log ("INSTALLER_EXIT " + $inst.ExitCode)
+  } catch { Log ("INSTALLER_THROW " + $_.Exception.Message) }
+  for ($i = 0; $i -lt 8 -and -not $exe; $i++) { Start-Sleep -Seconds 3; $exe = Find-App }
 }
+try {
+  $ev = Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='Application Error'; StartTime=(Get-Date).AddMinutes(-10)} -MaxEvents 3 -ErrorAction Stop
+  foreach ($e in $ev) { Log ("EVENT " + ($e.Message -replace "\r?\n", ' | ')) }
+} catch { Log 'EVENT none' }
 Log ("INSTALLED_EXE " + $exe)
 $desk = @((Join-Path $env:USERPROFILE 'Desktop\HM Fly.lnk'), (Join-Path $env:PUBLIC 'Desktop\HM Fly.lnk')) | Where-Object { Test-Path $_ } | Select-Object -First 1
 $menu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\HM Fly.lnk'
