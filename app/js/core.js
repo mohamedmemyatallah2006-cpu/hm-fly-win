@@ -141,6 +141,7 @@ async function loadRemoteLicenses() {
 
 async function licenseGate() {
   const st = S.data.settings;
+  if (S.data.meta && S.data.meta.demo) { S.lic = { ok: true, demo: true, code: st.license.code || 'DEMO', expires: st.license.expires || '', msg: '' }; return true; }
   const list = S.data.meta.licenseList || [];
   let entry = null;
   if (list.length) {
@@ -217,6 +218,7 @@ function topbar() {
     '<div class="nav">' + NAV.map(n => '<button data-nav="' + n.id + '" class="' + (S.ui.screen === n.id ? 'on' : '') + '">' + n.label + ' <span class="k">' + n.k + '</span></button>').join('') + '</div>' +
     '<div class="topinfo">' +
     '<span class="ph">' + esc(st.pharmacy.name) + (st.pharmacy.branch ? ' — ' + esc(st.pharmacy.branch) : '') + '</span>' +
+    (S.data.meta && S.data.meta.demo ? '<span class="pill demo">وضع العرض — بيانات تجريبية</span>' : '') +
     '<span class="pill">' + (sh ? 'وردية ' + esc(sh.label) : 'بدون وردية') + '</span>' +
     '<span class="pill">' + esc(u ? u.name : '') + '</span>' +
     '<span class="num">' + dstr(new Date()) + ' ' + tstr(new Date()) + '</span>' +
