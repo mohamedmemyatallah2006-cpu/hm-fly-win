@@ -26,13 +26,14 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit
 .brand .bname{font-weight:700;font-size:16px;line-height:1.1;color:#fbeecb}
 .brand .bsub{font-size:9.5px;color:#e3cba2;line-height:1.1}
 .nav{display:flex;align-items:center;gap:4px;flex:0 0 auto}
-.nav button{background:transparent;border:1px solid transparent;color:#f0d9a6;padding:4px 9px;border-radius:5px;
-  font-size:12px;cursor:pointer;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.nav button{background:transparent;border:1px solid transparent;color:#f0d9a6;padding:4px 7px;border-radius:5px;
+  font-size:11.5px;cursor:pointer;display:flex;align-items:center;gap:4px;white-space:nowrap}
 .nav button .k{font-size:9px;color:#c9a86a;background:#4d1122;border:1px solid #8a5c33;border-radius:3px;padding:0 3px}
 .nav button:hover{background:#7d2340;border-color:#a9812f}
 .nav button.on{background:linear-gradient(180deg,#e9cd82,#c9a227);color:#4a2c0c;font-weight:700;border-color:#a9812f}
 .nav button.on .k{background:#a9812f;border-color:#8a5c33;color:#3a2408}
-.topinfo{margin-right:auto;display:flex;align-items:center;gap:8px;font-size:11px;color:#efdcb6}
+.topinfo{margin-right:auto;display:flex;align-items:center;gap:8px;font-size:11px;color:#efdcb6;
+  white-space:nowrap;flex:0 0 auto}
 .topinfo .pill{background:#4d1122;border:1px solid #8a5c33;border-radius:12px;padding:2px 8px;font-size:10.5px;color:#f0d9a6}
 .topinfo .ph{font-weight:600;color:#fbeecb;font-size:11.5px}
 
@@ -370,3 +371,18 @@ body.theme-dark .login-main{background:var(--panel)}
 body.theme-dark .theme-card{background:var(--panel);border-color:var(--line)}
 body.theme-dark .theme-card.on{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
 body.theme-dark .theme-card .tn{color:var(--gold)}
+
+/* keep the top bar on one line on 1280-wide screens: hide the tiny key chips */
+@media (max-width: 1310px){
+  .nav button .k{display:none}
+  .topinfo .pill{max-width:150px;overflow:hidden;text-overflow:ellipsis}
+}
+
+/* types page: fixed columns so header and cells line up exactly */
+table.grid.clsgrid{table-layout:fixed}
+table.grid.clsgrid th,table.grid.clsgrid td{padding:0 9px}
+
+/* cells that carry .num must stay real table cells, otherwise column widths drift from the header */
+table.grid td.num, table.grid th.num{display:table-cell;unicode-bidi:isolate;direction:ltr}
+table.grid td.num.c, table.grid th.num.c{text-align:center}
+table.grid td.num.mini{font-size:10.5px}
