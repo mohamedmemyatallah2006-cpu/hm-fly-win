@@ -200,6 +200,7 @@ const DB = {
 const NAV = [
   { id: 'cashier', label: 'البيع', k: 'F1' },
   { id: 'items', label: 'الأصناف', k: 'Alt+2' },
+  { id: 'classes', label: 'أنواع العلاج', k: 'Alt+9' },
   { id: 'stock', label: 'المخزون', k: 'Alt+3' },
   { id: 'shortages', label: 'النواقص', k: 'Alt+4' },
   { id: 'accounts', label: 'الحسابات', k: 'Alt+5' },
