@@ -64,10 +64,14 @@ if ($exe) {
 $verdict = 'PASS'
 if (-not ($notes -match 'APP_SELFTEST PASS')) { $verdict = 'FAIL' }
 if (-not ($notes -match 'INSTALLED_EXE .+HM Fly.exe')) { $verdict = 'FAIL' }
+if (-not ($notes -match 'DESKTOP_SHORTCUT True')) { $verdict = 'FAIL' }
+if (-not ($notes -match 'STARTMENU_SHORTCUT True')) { $verdict = 'FAIL' }
+if (-not ($notes -match 'LAUNCH_ALIVE True')) { $verdict = 'FAIL' }
 Log ("RESULT " + $verdict)
 
 $md = @()
-$md += 'HM Fly 1.0.0 — Windows installer'
+$verPkg = (Get-Content package.json -Raw | ConvertFrom-Json).version
+$md += 'HM Fly ' + $verPkg + ' — Windows installer'
 $md += ''
 $md += '- Installer: `' + $setup.Name + '` — ' + $setup.Length + ' bytes'
 $md += '- SHA-256: `' + (Get-FileHash $setup.FullName -Algorithm SHA256).Hash + '`'
