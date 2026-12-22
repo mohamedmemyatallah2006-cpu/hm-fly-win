@@ -371,14 +371,17 @@ const TEST_SCRIPT = `
     const keepReal2 = S.data;
     S.data = emptyData({ users: [{ id: 'u-1', name: 'صاحب الصيدلية', role: 'مدير', pin: '4821', can: {} }] });
     S.session.userId = 'u-1';
-    startDemoMode();
+    await startDemoMode();
     ok('demo mode turns on', S.data.meta.demo === true && S.data.items.length > 40 && S.data.users.some(u => u.id === 'u-1'), 'items=' + S.data.items.length + ' users=' + S.data.users.length);
     S.ui.screen = 'cashier'; render();
     await new Promise(r => setTimeout(r, 200));
     ok('demo marker shows in the top bar', /وضع العرض/.test(document.body.innerText) && !!document.querySelector('.pill.demo'));
-    stopDemoMode();
+    await stopDemoMode();
     ok('turning demo off leaves an empty program', !S.data.meta.demo && S.data.items.length === 0 && S.data.invoices.length === 0 && S.data.accounts.length === 0 &&
       S.data.suppliers.length === 0 && S.data.users.length === 1, 'items=' + S.data.items.length + ' users=' + S.data.users.length + ' pharm="' + S.data.settings.pharmacy.name + '"');
+    await restoreDemoBackup();
+    ok('restoring the pre-demo backup brings the real data back', !S.data.meta.demo && S.data.users.length === 1 && S.data.users[0].id === 'u-1' && S.data.items.length === 0,
+      'users=' + S.data.users.length + ' items=' + S.data.items.length + ' demo=' + !!S.data.meta.demo);
     S.data = keepReal2;
     S.session.userId = (S.data.users[0] || {}).id;
     S.session.shiftId = (S.data.shifts.find(x => x.status === 'open') || {}).id || null;
