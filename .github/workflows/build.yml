@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: windows-latest
@@ -28,6 +31,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: hm-fly-${{ github.run_number }}
-          name: HM Fly 1.0.0 (build ${{ github.run_number }})
+          name: HM Fly — build ${{ github.run_number }}
           body_path: dist/release-notes.md
           files: dist/HM.Fly.Setup.*.exe
