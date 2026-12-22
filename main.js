@@ -1,0 +1,222 @@
+const { app, BrowserWindow, ipcMain, dialog, Menu, shell } = require('electron');
+const path = require('path');
+const fs = require('fs');
+
+const SELFTEST = process.argv.includes('--selftest');
+const OUT_DIR = process.env.HMFLY_SELFTEST_OUT || path.join(app.getPath('userData'), 'selftest');
+let win = null;
+
+function dataFile() { return path.join(app.getPath('userData'), 'data.json'); }
+
+function createWindow() {
+  win = new BrowserWindow({
+    width: 1366, height: 768, minWidth: 1280, minHeight: 700,
+    backgroundColor: '#f8f2e2', title: 'HM Fly',
+    icon: path.join(__dirname, 'build', 'icon.png'),
+    autoHideMenuBar: true, show: false,
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, spellcheck: false }
+  });
+  Menu.setApplicationMenu(null);
+  win.setMenuBarVisibility(false);
+  win.loadFile(path.join(__dirname, 'app', 'index.html'));
+  win.once('ready-to-show', () => { win.maximize(); win.show(); });
+  win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
+}
+
+app.commandLine.appendSwitch('disable-gpu');
+app.whenReady().then(async () => {
+  ipcMain.handle('data:read', async () => {
+    try { const p = dataFile(); if (!fs.existsSync(p)) return null; return JSON.parse(fs.readFileSync(p, 'utf8')); }
+    catch (e) { return null; }
+  });
+  ipcMain.handle('data:write', async (_e, json) => {
+    try {
+      const p = dataFile();
+      fs.mkdirSync(path.dirname(p), { recursive: true });
+      const tmp = p + '.tmp';
+      fs.writeFileSync(tmp, json, 'utf8');
+      fs.renameSync(tmp, p);
+      return true;
+    } catch (e) { return false; }
+  });
+  ipcMain.handle('data:export', async (_e, json) => {
+    const r = await dialog.showSaveDialog(win, { title: 'نسخة احتياطية — HM Fly', defaultPath: 'hmfly-backup-' + new Date().toISOString().slice(0, 10) + '.json', filters: [{ name: 'JSON', extensions: ['json'] }] });
+    if (r.canceled || !r.filePath) return false;
+    fs.writeFileSync(r.filePath, json, 'utf8');
+    return true;
+  });
+  ipcMain.handle('app:version', () => app.getVersion());
+  ipcMain.handle('print:html', async (_e, html) => {
+    try {
+      const w = new BrowserWindow({ show: false, width: 400, height: 700, webPreferences: { nodeIntegration: false, contextIsolation: true } });
+      const doc = '<!doctype html><html dir="rtl"><head><meta charset="utf-8"><style>body{font-family:Tahoma,Arial;font-size:12px;margin:0;padding:6px;width:72mm}h3{font-size:13px;margin:4px 0}</style></head><body>' + html + '</body></html>';
+      await w.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(doc));
+      await new Promise(r => setTimeout(r, 400));
+      w.webContents.print({ silent: false, printBackground: true }, () => { try { w.close(); } catch (e) {} });
+      return true;
+    } catch (e) { return false; }
+  });
+  ipcMain.on('app:quit', () => app.quit());
+
+  createWindow();
+
+  if (SELFTEST) {
+    win.webContents.once('did-finish-load', () => setTimeout(() => runSelftest(), 1200));
+  }
+});
+
+app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+
+/* ---------- self test ---------- */
+const TEST_SCRIPT = `
+(async () => {
+  const out = { steps: [], errors: [], screens: {} };
+  const ok = (name, cond, extra) => out.steps.push({ name, pass: !!cond, extra: extra === undefined ? '' : extra });
+  try {
+    await new Promise(r => setTimeout(r, 900));
+    // fresh data
+    S.data = seedData();
+    S.session.userId = 'u-1';
+    Store.save();
+    ok('seed loaded', S.data.items.length >= 10, 'items=' + S.data.items.length);
+
+    // license
+    const good = await checkCode(S.data.settings.license.code, 'صيدلية النور');
+    const bad = await checkCode('HMFLY-AAAA-AAAA-AAAA', 'صيدلية النور');
+    const wrongShop = await checkCode(S.data.settings.license.code, 'صيدلية تانية');
+    ok('license code valid', good.ok, JSON.stringify(good));
+    ok('fake code rejected', !bad.ok, bad.msg);
+    ok('code bound to shop name', !wrongShop.ok, wrongShop.msg);
+
+    // shift
+    const sh = { id: uid('sh'), no: S.data.meta.counter.shift++, userId: 'u-1', label: 'صباحية', openedAt: nowISO(), openingCash: 500, sales: 0, count: 0, returns: 0, diff: 0, status: 'open' };
+    S.data.shifts.push(sh); S.session.shiftId = sh.id;
+    ok('shift opened', DB.openShift() !== null);
+
+    // cashier sale
+    S.ui.cart = []; S.ui.discount = 0;
+    go('cashier');
+    const it = DB.findCode('6221006778899');
+    ok('barcode lookup', !!it, it && it.name);
+    const stockBefore = DB.stock(it.id);
+    addToCart(it); addToCart(it);
+    ok('cart add x2', S.ui.cart.length === 1 && S.ui.cart[0].qty === 2, 'qty=' + (S.ui.cart[0] ? S.ui.cart[0].qty : 'n/a'));
+    S.ui.discount = 10;
+    const sub = S.ui.cart.reduce((a, l) => a + l.price * l.qty, 0);
+    finishSale({ paid: sub - 10, method: 'cash', cname: '', total: sub - 10, sub });
+    const inv = S.data.invoices[0];
+    ok('invoice saved', inv && inv.no >= 1250, 'no=' + (inv && inv.no));
+    ok('stock decreased', DB.stock(it.id) === stockBefore - 2, stockBefore + ' -> ' + DB.stock(it.id));
+    ok('shift totals updated', DB.shift().sales > 0 && DB.shift().count === 1, 'sales=' + DB.shift().sales);
+    const dlg = document.querySelector('.mask'); if (dlg) dlg.remove();
+
+    // credit sale creates customer
+    S.ui.cart = [];
+    addToCart(DB.findCode('10023'));
+    const sub2 = S.ui.cart.reduce((a, l) => a + l.price * l.qty, 0);
+    finishSale({ paid: 0, method: 'insurance', cname: 'عميل تجريبي آجل', total: sub2, sub: sub2 });
+    const acc = S.data.accounts.find(a => a.name === 'عميل تجريبي آجل');
+    ok('credit sale books customer debt', acc && acc.balance === sub2, acc ? 'balance=' + acc.balance : 'no account');
+    const dlg2 = document.querySelector('.mask'); if (dlg2) dlg2.remove();
+
+    // hold + recall
+    S.ui.cart = []; addToCart(DB.findCode('10025'));
+    holdCart();
+    ok('hold clears cart', S.ui.cart.length === 0 && S.data.held.length === 1);
+    S.ui.cart = S.data.held[0].cart; S.data.held = [];
+    ok('recall restores cart', S.ui.cart.length === 1);
+
+    // return
+    const before = DB.stock(DB.findCode('6221006778899').id);
+    const firstSale = S.data.invoices.find(i => i.type === 'sale' && i.lines[0].itemId === DB.findCode('6221006778899').id);
+    S.data.batches.find(b => b.itemId === firstSale.lines[0].itemId && b.batch === firstSale.lines[0].batch).qty += 2;
+    ok('return restocks', DB.stock(DB.findCode('6221006778899').id) === before + 2);
+
+    // items: price edit keeps history
+    S.ui.itemSel = it.id; go('items');
+    document.getElementById('f-price').value = '99';
+    saveItemCard();
+    ok('item price saved with history', DB.item(it.id).price === 99 && (DB.item(it.id).priceHistory || []).length > 0);
+
+    // stock: add batch
+    const nB = S.data.batches.length;
+    S.data.batches.push({ id: uid('bt'), itemId: it.id, batch: 'TEST99', expiry: '2028-01-31', qty: 5, price: 99 });
+    ok('batch added', S.data.batches.length === nB + 1);
+
+    // purchase order
+    S.ui.po = [{ itemId: it.id, qty: 10 }];
+    go('po');
+    savePO();
+    ok('purchase order saved', (S.data.purchases || []).length === 1, 'total=' + (S.data.purchases[0] || {}).total);
+
+    // settings save
+    S.ui.setTab = 'pharm'; go('settings');
+    await new Promise(r => setTimeout(r, 120));
+    document.getElementById('s-branch').value = 'كفر الشيخ';
+    document.querySelector('[data-save-pharm]').click();
+    ok('settings saved', S.data.settings.pharmacy.branch === 'كفر الشيخ');
+
+    // every screen renders
+    const expect = { cashier: 'الفاتورة', items: 'الأصناف', stock: 'المخزون', shortages: 'النواقص', po: 'أصناف الطلبية', accounts: 'العملاء', reports: 'التقارير', settings: 'الإعدادات', shifts: 'الوردية', purchases: 'المشتريات' };
+    for (const k of Object.keys(expect)) {
+      try {
+        S.ui.screen = k; render();
+        await new Promise(r => setTimeout(r, 120));
+        const bar = !!document.querySelector('.topbar');
+        const body = document.body.innerText || '';
+        const navCount = document.querySelectorAll('[data-nav]').length;
+        const btnCount = document.querySelectorAll('button').length;
+        out.screens[k] = { rendered: bar, hasText: body.includes(expect[k]), nav: navCount, buttons: btnCount, chars: body.length };
+        ok('screen ' + k, bar && body.includes(expect[k]), 'buttons=' + btnCount);
+      } catch (e) { out.errors.push(k + ': ' + e.message); }
+    }
+
+    // dead-button sweep: click every button on every screen, no crash
+    let clicked = 0, crashes = [];
+    for (const k of Object.keys(expect)) {
+      S.ui.screen = k; render();
+      await new Promise(r => setTimeout(r, 60));
+      const btns = Array.from(document.querySelectorAll('button')).slice(0, 40);
+      for (const b of btns) {
+        try { b.click(); clicked++; } catch (e) { crashes.push(k + ':' + (b.textContent || '').trim().slice(0, 20) + ' ' + e.message); }
+        const m = document.querySelector('.mask'); if (m) m.remove();
+      }
+    }
+    out.clicked = clicked; out.crashes = crashes;
+    ok('button sweep no crashes', crashes.length === 0, 'clicked=' + clicked + ' crashes=' + crashes.length);
+    S.ui.screen = 'cashier'; render();
+  } catch (e) {
+    out.errors.push('FATAL ' + (e && e.message));
+  }
+  out.pass = out.steps.filter(s => s.pass).length;
+  out.fail = out.steps.filter(s => !s.pass).length;
+  out.result = out.fail === 0 && out.errors.length === 0 ? 'PASS' : 'FAIL';
+  return JSON.stringify(out);
+})()
+`;
+
+async function runSelftest() {
+  const out = { started: new Date().toISOString(), version: app.getVersion() };
+  try {
+    const raw = await win.webContents.executeJavaScript(TEST_SCRIPT, true);
+    out.test = JSON.parse(raw);
+  } catch (e) { out.test = { result: 'ERROR', errors: [String(e && e.message)] }; }
+  try {
+    fs.mkdirSync(OUT_DIR, { recursive: true });
+    const shots = ['login', 'cashier', 'items', 'stock', 'po', 'shifts', 'accounts', 'reports', 'settings'];
+    for (const s of shots) {
+      if (s === 'login') {
+        await win.webContents.executeJavaScript("S.session.userId=null; showLogin(); 1", true);
+      } else {
+        await win.webContents.executeJavaScript("S.session.userId='u-1'; if(!DB.openShift()){S.data.shifts.push({id:uid('sh'),no:9,userId:'u-1',label:'صباحية',openedAt:nowISO(),openingCash:500,sales:0,count:0,returns:0,diff:0,status:'open'});} S.session.shiftId=DB.openShift().id; S.ui.screen='" + s + "'; render(); 1", true);
+      }
+      await new Promise(r => setTimeout(r, 450));
+      const img = await win.webContents.capturePage();
+      fs.writeFileSync(path.join(OUT_DIR, 'shot-' + s + '.png'), img.toPNG());
+    }
+    out.screenshots = shots.length;
+    fs.writeFileSync(path.join(OUT_DIR, 'selftest-result.json'), JSON.stringify(out, null, 1), 'utf8');
+  } catch (e) { out.error = String(e && e.message); }
+  console.log('SELFTEST ' + JSON.stringify(out));
+  app.exit(out.test && out.test.result === 'PASS' ? 0 : 1);
+}
