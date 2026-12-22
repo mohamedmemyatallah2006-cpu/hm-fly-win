@@ -17,6 +17,16 @@ Screens.reports = function () {
     week.push({ d, v });
   }
   const maxV = Math.max.apply(null, week.map(w => w.v)) || 1;
+  const clsMap = {};
+  S.data.items.forEach(it => {
+    const c = it.drugClass || 'غير محدد';
+    clsMap[c] = clsMap[c] || { c, sold: 0, value: 0, stock: 0 };
+    const soldQty = S.data.invoices.filter(i => i.type === 'sale').reduce((a, inv) => a + inv.lines.filter(l => l.itemId === it.id).reduce((x, l) => x + l.qty, 0), 0);
+    clsMap[c].sold += soldQty;
+    clsMap[c].value += soldQty * it.price;
+    clsMap[c].stock += DB.stock(it.id);
+  });
+  const clsRows = Object.values(clsMap).sort((a, b) => b.value - a.value).slice(0, 9);
   const tiles = [
     ['F1', 'تقرير المبيعات', 'يومي / شهري / بالفترة'], ['F2', 'تقرير الأرباح', 'الربح لكل صنف وكل فاتورة'],
     ['F3', 'الصلاحية والنواقص', 'قريب الانتهاء والمنتهي والناقص'], ['F4', 'الأكثر مبيعاً', 'أعلى 50 صنف بالكمية والقيمة'],
@@ -40,11 +50,10 @@ Screens.reports = function () {
     '<div class="tot-row"><span>صافي الربح</span><span class="num v">' + fmt(sales * 0.18) + '</span></div>' +
     '<div class="tot-row"><span>متوسط الفاتورة</span><span class="num v">' + fmt(dayInvs.length ? sales / dayInvs.length : 0) + '</span></div>' +
     '<div class="tot-row"><span>أصناف ناقصة</span><span class="num v">' + S.data.items.filter(i => DB.itemStatus(i).total <= i.minQty).length + '</span></div></div></div>' +
-    '<div class="panel grow"><div class="ph">تنبيهات التقرير</div><div class="pb" style="padding:8px"><div class="quick">' +
-    '<div class="q"><span>أقل من الشهر الماضي بنسبة 4%</span><b>ربح</b></div>' +
-    '<div class="q"><span>7 تشغيلات منتهية لم تُعدم بعد</span><b class="bad">صلاحية</b></div>' +
-    '<div class="q"><span>3 عملاء تجاوزوا حد الائتمان</span><b class="bad">حسابات</b></div>' +
-    '</div></div></div></div></div>';
+    '<div class="panel grow"><div class="ph">حسب نوع العلاج <span class="badge gold" style="margin-right:auto">' + clsRows.length + ' نوع</span></div>' +
+    '<div class="tbl-wrap"><table class="grid">' + cols([0, 64, 90, 70]) + '<thead><tr><th>نوع العلاج</th><th class="c">قطع</th><th class="c">قيمة</th><th class="c">مخزون</th></tr></thead><tbody>' +
+    clsRows.map(r => '<tr><td>' + esc(r.c) + '</td><td class="c num">' + r.sold + '</td><td class="c num">' + fmt0(r.value) + '</td><td class="c num">' + r.stock + '</td></tr>').join('') +
+    '</tbody></table></div></div></div></div>';
   return {
     html,
     shortcuts: [['F1..F8', 'التقارير'], ['F9', 'الفترة'], ['Ctrl+P', 'طباعة'], ['Ctrl+E', 'تصدير Excel'], ['Alt+1', 'البيع']],
