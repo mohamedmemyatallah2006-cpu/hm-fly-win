@@ -20,7 +20,7 @@ Screens.items = function () {
     '<div class="col grow"><div class="panel"><div class="ph"><span>الأصناف</span><span class="badge">' + list.length + ' صنف</span>' +
     '<div style="margin-right:auto;display:flex;gap:6px"><input id="iq" placeholder="بحث بالاسم أو الباركود — F2" value="' + esc(S.ui.itemQuery || '') + '" style="width:260px;height:26px">' +
     '<button class="btn sm primary" data-new>صنف جديد <kbd>F5</kbd></button></div></div>' +
-    '<div class="tbl-wrap"><table><thead><tr><th>الكود</th><th>الصنف</th><th>الشركة</th><th>الشكل</th><th>الباركود</th><th class="c">الحالة</th><th>المخزون</th><th>سعر الجمهور</th><th>سعر الشراء</th></tr></thead><tbody>' +
+    '<div class="tbl-wrap"><table class="grid">' + cols([70,0,102,90,120,90,70,90,90]) + '><thead><tr><th>الكود</th><th>الصنف</th><th>الشركة</th><th>الشكل</th><th>الباركود</th><th class="c">الحالة</th><th>المخزون</th><th>سعر الجمهور</th><th>سعر الشراء</th></tr></thead><tbody>' +
     (rows || '<tr><td colspan="9"><div class="empty">مفيش نتائج</div></td></tr>') + '</tbody></table></div></div></div>' +
     '<div class="col" style="width:520px;flex:0 0 520px"><div class="panel grow"><div class="ph">بيانات الصنف</div>' +
     '<div class="pb" id="cardBody">' + card + '</div>' + (it ? '<div class="pf">' +
@@ -67,7 +67,7 @@ function itemCardHtml(it) {
     '<div class="field" style="grid-column:1/-1"><label>ملاحظات</label><input id="f-notes" value="' + esc(it.notes || '') + '"></div>' +
     '</div>' +
     '<div class="panel" style="margin-bottom:8px"><div class="ph">التشغيلات في المخزن <span class="badge gold" style="margin-right:auto">' + bs.length + ' تشغيلة</span></div>' +
-    '<div class="tbl-wrap" style="max-height:130px"><table><thead><tr><th>التشغيلة</th><th>الصلاحية</th><th>متبقي</th><th class="c">الحالة</th></tr></thead><tbody>' +
+    '<div class="tbl-wrap" style="max-height:130px"><table class="grid">' + cols([90,100,70,90]) + '><thead><tr><th>التشغيلة</th><th>الصلاحية</th><th>متبقي</th><th class="c">الحالة</th></tr></thead><tbody>' +
     (bRows || '<tr><td colspan="4"><div class="empty">مفيش تشغيلات</div></td></tr>') + '</tbody></table></div>' +
     '<div class="pf" style="font-size:11.5px"><span>إجمالي الرصيد <b class="num">' + st.total + '</b></span>' +
     '<span class="mini">آخر شراء: ' + dstr(new Date()) + '</span></div></div>' +
@@ -78,7 +78,7 @@ function itemCardHtml(it) {
     '<div class="field"><label>هامش الربح</label><input disabled value="' + (it.price ? ((it.price - it.cost) / it.price * 100).toFixed(1) : 0) + '%"></div>' +
     '<div class="field"><label>معفى من الضريبة</label><select id="f-exempt"><option value="1"' + (it.exempt ? ' selected' : '') + '>معفى</option><option value="0"' + (!it.exempt ? ' selected' : '') + '>خاضع</option></select></div>' +
     '<div class="field"><label>الكود</label><input id="f-code" class="num" value="' + esc(it.code) + '"></div></div>' +
-    (hist.length ? '<table style="margin-top:8px"><thead><tr><th>التاريخ</th><th>السعر القديم</th><th>السعر الجديد</th><th>المستخدم</th></tr></thead><tbody>' +
+    (hist.length ? '<table class="grid">' + cols([100,90,90,110]) + ' style="margin-top:8px"><thead><tr><th>التاريخ</th><th>السعر القديم</th><th>السعر الجديد</th><th>المستخدم</th></tr></thead><tbody>' +
       hist.map(h => '<tr><td class="num mini">' + dstr(h.at) + '</td><td class="num">' + fmt(h.from) + '</td><td class="num">' + fmt(h.to) + '</td><td class="mini">' + esc(h.by) + '</td></tr>').join('') + '</tbody></table>' : '') +
     '</div></div>';
 }
