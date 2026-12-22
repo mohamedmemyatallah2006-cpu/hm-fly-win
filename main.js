@@ -18,7 +18,8 @@ function createWindow() {
   });
   Menu.setApplicationMenu(null);
   win.setMenuBarVisibility(false);
-  win.loadFile(path.join(__dirname, 'app', 'index.html'));
+  const demoQ = (!app.isPackaged || process.env.HMFLY_DEMO === '1') ? { search: 'demo=1' } : undefined;
+  win.loadFile(path.join(__dirname, 'app', 'index.html'), demoQ);
   win.once('ready-to-show', () => { win.maximize(); win.show(); win.focus(); win.webContents.focus(); });
   win.on('focus', () => { try { win.webContents.focus(); } catch (e) {} });
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
@@ -130,9 +131,10 @@ const TEST_SCRIPT = `
     await new Promise(r => setTimeout(r, 900));
     // fresh data
     S.data = seedData();
-    S.session.userId = 'u-1';
+    S.session.userId = (S.data.users[0] || {}).id;
+    S.session.shiftId = (S.data.shifts.find(x => x.status === 'open') || {}).id || null;
     Store.save();
-    ok('seed loaded', S.data.items.length >= 10, 'items=' + S.data.items.length);
+    ok('demo data loaded', S.data.items.length >= 40, 'items=' + S.data.items.length + ' invoices=' + S.data.invoices.length);
 
     // license
     const good = await checkCode(S.data.settings.license.code, 'صيدلية النور');
@@ -306,6 +308,54 @@ const TEST_SCRIPT = `
     const nMask = document.querySelector('.mask'); if (nMask) nMask.remove();
     S.ui.classSel = ''; render();
 
+    // fresh install: empty data, activation writes pharmacy + one owner, demo only behind a flag
+    const fresh = emptyData();
+    ok('fresh install is empty', fresh.items.length === 0 && fresh.suppliers.length === 0 && fresh.accounts.length === 0 &&
+      fresh.invoices.length === 0 && fresh.users.length === 0 && fresh.shifts.length === 0 && !fresh.settings.pharmacy.name &&
+      !fresh.settings.license.code, 'items=' + fresh.items.length + ' users=' + fresh.users.length + ' code="' + fresh.settings.license.code + '"');
+    const keepReal = S.data;
+    S.data = emptyData();
+    applyActivation({ code: 'HMFLY-TEST-TEST-TEST', expires: '2027-12-31', shop: 'صيدلية الاختبار', branch: 'فرع سيدي سالم', phone: '01000000000', address: 'شارع الاختبار', ownerName: 'صاحب الصيدلية', pin: '4821' });
+    ok('activation writes pharmacy + one owner', S.data.settings.pharmacy.name === 'صيدلية الاختبار' && S.data.settings.pharmacy.branch === 'فرع سيدي سالم' &&
+      S.data.settings.pharmacy.phone === '01000000000' && S.data.users.length === 1 && S.data.users[0].pin === '4821' && S.data.users[0].role === 'مدير',
+      'name=' + S.data.settings.pharmacy.name + ' branch=' + S.data.settings.pharmacy.branch + ' users=' + S.data.users.length);
+    ok('activation leaves the program empty', S.data.items.length === 0 && S.data.invoices.length === 0 && S.data.accounts.length === 0 && S.data.suppliers.length === 0);
+    ok('no default passwords anywhere', !JSON.stringify(S.data).includes('1111') && !JSON.stringify(emptyData()).includes('1234'));
+    S.data = keepReal;
+
+    // demo mode: rich realistic data, marked as demo, turns off to an empty program
+    const dm = demoData();
+    const dmClasses = dm.settings.drugClasses.filter(c => dm.items.some(i => i.drugClass === c)).length;
+    const dmOut = dm.items.filter(i => dm.batches.filter(b => b.itemId === i.id).reduce((a, b) => a + b.qty, 0) === 0).length;
+    const dmSoon = dm.batches.filter(b => b.qty > 0 && daysTo(b.expiry) <= 90).length;
+    ok('demo covers every treatment type', dmClasses === dm.settings.drugClasses.length, 'classes=' + dmClasses + '/' + dm.settings.drugClasses.length);
+    ok('demo has out-of-stock and near-expiry items', dmOut >= 3 && dmSoon >= 5, 'out=' + dmOut + ' soon=' + dmSoon);
+    ok('demo suppliers with items + balances', dm.suppliers.length >= 6 && dm.suppliers.every(x => x.items.length > 0) && dm.accounts.filter(a => a.type === 'supplier').length >= 6,
+      'suppliers=' + dm.suppliers.length + ' acct=' + dm.accounts.filter(a => a.type === 'supplier').length);
+    ok('demo purchases with bonus and return', dm.purchases.length >= 4 && dm.purchases.some(p => p.lines.some(l => l.bonus > 0)) && (dm.supplierReturns || []).length >= 1,
+      'po=' + dm.purchases.length + ' returns=' + (dm.supplierReturns || []).length);
+    ok('demo customers + insurance', dm.accounts.filter(a => a.type === 'customer').length >= 3 && dm.accounts.filter(a => a.type === 'ins').length >= 2 &&
+      dm.invoices.some(i => i.pay === 'insurance' && i.customerId), 'cust=' + dm.accounts.filter(a => a.type === 'customer').length + ' ins=' + dm.accounts.filter(a => a.type === 'ins').length);
+    const dmDays = Object.keys(dm.invoices.filter(i => i.type === 'sale').reduce((m, i) => (m[ymd(i.date)] = 1, m), {})).length;
+    ok('demo sales spread over 30 days', dmDays >= 28 && dm.invoices.filter(i => i.type === 'sale').length >= 150 && dm.shifts.filter(s => s.status === 'closed').length >= 20,
+      'days=' + dmDays + ' inv=' + dm.invoices.filter(i => i.type === 'sale').length + ' closedShifts=' + dm.shifts.filter(s => s.status === 'closed').length);
+    ok('demo has expenses and cash movement', (dm.expenses || []).length >= 5 && dm.accounts.some(a => (a.log || []).length > 0), 'exp=' + (dm.expenses || []).length);
+    ok('demo is marked as demo', dm.meta.demo === true);
+    const keepReal2 = S.data;
+    S.data = emptyData({ users: [{ id: 'u-1', name: 'صاحب الصيدلية', role: 'مدير', pin: '4821', can: {} }] });
+    S.session.userId = 'u-1';
+    startDemoMode();
+    ok('demo mode turns on', S.data.meta.demo === true && S.data.items.length > 40 && S.data.users.some(u => u.id === 'u-1'), 'items=' + S.data.items.length + ' users=' + S.data.users.length);
+    S.ui.screen = 'cashier'; render();
+    await new Promise(r => setTimeout(r, 200));
+    ok('demo marker shows in the top bar', /وضع العرض/.test(document.body.innerText) && !!document.querySelector('.pill.demo'));
+    stopDemoMode();
+    ok('turning demo off leaves an empty program', !S.data.meta.demo && S.data.items.length === 0 && S.data.invoices.length === 0 && S.data.accounts.length === 0 &&
+      S.data.suppliers.length === 0 && S.data.users.length === 1, 'items=' + S.data.items.length + ' users=' + S.data.users.length + ' pharm="' + S.data.settings.pharmacy.name + '"');
+    S.data = keepReal2;
+    S.session.userId = (S.data.users[0] || {}).id;
+    S.session.shiftId = (S.data.shifts.find(x => x.status === 'open') || {}).id || null;
+
     // daily report: data, HTML, WhatsApp text, real PDF through the main process
     const drep = dailyReportData();
     ok('daily report data', typeof drep.salesTotal === 'number' && drep.invoices >= 1 && !!drep.pharmacy.name, 'sales=' + drep.salesTotal + ' inv=' + drep.invoices + ' shifts=' + drep.shifts.length + ' shorts=' + drep.shortages.length);
@@ -381,7 +431,7 @@ async function runSelftest() {
       if (s === 'login') {
         await win.webContents.executeJavaScript("S.session.userId=null; showLogin(); 1", true);
       } else {
-        await win.webContents.executeJavaScript("S.session.userId='u-1'; if(!DB.openShift()){S.data.shifts.push({id:uid('sh'),no:9,userId:'u-1',label:'صباحية',openedAt:nowISO(),openingCash:500,sales:0,count:0,returns:0,diff:0,status:'open'});} S.session.shiftId=DB.openShift().id; S.ui.screen='" + s + "'; render(); 1", true);
+        await win.webContents.executeJavaScript("S.session.userId=(S.data.users[0]||{}).id; if(!DB.openShift()){S.data.shifts.push({id:uid('sh'),no:9,userId:'u-1',label:'صباحية',openedAt:nowISO(),openingCash:500,sales:0,count:0,returns:0,diff:0,status:'open'});} S.session.shiftId=DB.openShift().id; S.ui.screen='" + s + "'; render(); 1", true);
       }
       await new Promise(r => setTimeout(r, 450));
       const img = await win.webContents.capturePage();
