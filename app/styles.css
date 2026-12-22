@@ -386,3 +386,47 @@ table.grid.clsgrid th,table.grid.clsgrid td{padding:0 9px}
 table.grid td.num, table.grid th.num{display:table-cell;unicode-bidi:isolate;direction:ltr}
 table.grid td.num.c, table.grid th.num.c{text-align:center}
 table.grid td.num.mini{font-size:10.5px}
+
+/* أنواع العلاج: كارت النوع — العنوان في سطر واحد والبادجات ثابتة العرض */
+.clscard>.ph{flex-wrap:nowrap;gap:6px}
+.clscard>.ph .phname{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.clscard>.ph .badge{flex:0 0 auto}
+
+/* ---------- أنواع العلاج: كروت الأنواع ---------- */
+.clsg{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.cls-card{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:7px;
+  padding:9px 14px 9px 10px;cursor:pointer;box-shadow:0 1px 2px rgba(109,27,51,.06);overflow:hidden}
+.cls-card:hover{border-color:var(--gold-d);box-shadow:0 3px 10px rgba(109,27,51,.12)}
+.cls-strip{position:absolute;top:0;bottom:0;right:0;width:7px;background:linear-gradient(180deg,#8a2b45,#5f1529)}
+.cls-head{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+.cls-ini{flex:0 0 auto;min-width:30px;height:26px;border-radius:5px;background:linear-gradient(160deg,#8a2b45,#5f1529);
+  color:#f6e6c8;font-weight:700;font-size:11px;display:flex;align-items:center;justify-content:center;padding:0 5px}
+.cls-name{font-weight:700;font-size:12.5px;color:var(--ink);flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cls-head .badge{flex:0 0 auto;font-size:9.5px;padding:0 6px}
+.cls-mid{display:flex;align-items:baseline;gap:5px;margin:7px 0 5px}
+.cls-count{font-size:19px;font-weight:700;color:var(--wine)}
+.cls-pct{margin-right:auto;background:#f7ecc9;border:1px solid #e2cf9c;color:#7a5a12;border-radius:9px;
+  padding:1px 8px;font-size:10px;font-weight:700}
+.cls-ex{font-size:10.5px;color:var(--muted);line-height:1.75;min-height:36px}
+.cls-bar{height:5px;border-radius:3px;background:#efe3c8;margin-top:6px;overflow:hidden}
+.cls-bar i{display:block;height:100%;background:linear-gradient(90deg,#e9cd82,#c9a227)}
+.cls-stat{flex:0 0 auto;border:1px solid var(--line);border-radius:6px;padding:3px 10px;background:var(--panel-h);text-align:center;min-width:96px}
+.cls-statv{font-size:15px;font-weight:700;color:var(--wine)}
+.cls-best{display:flex;align-items:center;gap:6px;font-size:11px;padding:3px 0}
+.cls-bestn{flex:0 0 38px;text-align:left;font-weight:700;color:var(--wine)}
+.cls-bestname{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cls-bestbar{flex:0 0 84px;height:8px;border-radius:4px;background:#efe3c8;overflow:hidden}
+.cls-bestbar i{display:block;height:100%;background:linear-gradient(90deg,#e9cd82,#c9a227)}
+
+/* نفس الكروت في المظهرين التانيين */
+body.theme-mint .cls-strip{background:linear-gradient(180deg,#2e8a66,#15503a)}
+body.theme-mint .cls-ini{background:linear-gradient(160deg,#2e8a66,#15503a);color:#f2fdf7}
+body.theme-mint .cls-pct{background:#e0f2e7;border-color:#b7dcc6;color:#1f6b4f}
+body.theme-mint .cls-bar,body.theme-mint .cls-bestbar{background:#d3ebda}
+body.theme-dark .cls-card{background:var(--panel);border-color:var(--line)}
+body.theme-dark .cls-strip{background:linear-gradient(180deg,#e6c878,#c9a227)}
+body.theme-dark .cls-ini{background:linear-gradient(160deg,#ecd188,#c9a227);color:#241a04}
+body.theme-dark .cls-name{color:#f2f3f5}
+body.theme-dark .cls-pct{background:#3a3320;border-color:#6b5a22;color:#e6c878}
+body.theme-dark .cls-bar,body.theme-dark .cls-bestbar{background:#33363c}
+body.theme-dark .cls-ex{color:#a3a7ae}
