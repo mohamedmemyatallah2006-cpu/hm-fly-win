@@ -47,6 +47,22 @@ app.whenReady().then(async () => {
     fs.writeFileSync(r.filePath, json, 'utf8');
     return true;
   });
+  const bkFile = () => path.join(app.getPath('userData'), 'demo-backup.json');
+  ipcMain.handle('demo:backup-write', async (_e, json) => {
+    try {
+      const p = bkFile(); fs.mkdirSync(path.dirname(p), { recursive: true });
+      const tmp = p + '.tmp'; fs.writeFileSync(tmp, json, 'utf8'); fs.renameSync(tmp, p);
+      return true;
+    } catch (e) { return false; }
+  });
+  ipcMain.handle('demo:backup-read', async () => {
+    try { const p = bkFile(); if (!fs.existsSync(p)) return null; return fs.readFileSync(p, 'utf8'); }
+    catch (e) { return null; }
+  });
+  ipcMain.handle('demo:backup-clear', async () => {
+    try { const p = bkFile(); if (fs.existsSync(p)) fs.unlinkSync(p); return true; }
+    catch (e) { return false; }
+  });
   ipcMain.handle('app:version', () => app.getVersion());
   ipcMain.handle('print:html', async (_e, payload) => {
     try {
@@ -342,6 +358,16 @@ const TEST_SCRIPT = `
       'days=' + dmDays + ' inv=' + dm.invoices.filter(i => i.type === 'sale').length + ' closedShifts=' + dm.shifts.filter(s => s.status === 'closed').length);
     ok('demo has expenses and cash movement', (dm.expenses || []).length >= 5 && dm.accounts.some(a => (a.log || []).length > 0), 'exp=' + (dm.expenses || []).length);
     ok('demo is marked as demo', dm.meta.demo === true);
+    let bkWrite = null, bkRead = null, bkClear = null;
+    try {
+      if (window.hmfly && window.hmfly.demoBackup) {
+        bkWrite = await window.hmfly.demoBackup.write(JSON.stringify({ probe: 'real-shop', items: 2 }));
+        const raw = await window.hmfly.demoBackup.read();
+        bkRead = !!raw && JSON.parse(raw).probe === 'real-shop';
+        bkClear = await window.hmfly.demoBackup.clear();
+      }
+    } catch (e) {}
+    ok('demo backup file works (write/read/clear)', bkWrite === true && bkRead === true && bkClear === true, 'w=' + bkWrite + ' r=' + bkRead + ' c=' + bkClear);
     const keepReal2 = S.data;
     S.data = emptyData({ users: [{ id: 'u-1', name: 'صاحب الصيدلية', role: 'مدير', pin: '4821', can: {} }] });
     S.session.userId = 'u-1';
