@@ -204,6 +204,7 @@ const NAV = [
   { id: 'shortages', label: 'النواقص', k: 'Alt+4' },
   { id: 'accounts', label: 'الحسابات', k: 'Alt+5' },
   { id: 'reports', label: 'التقارير', k: 'Alt+6' },
+  { id: 'orders', label: 'الطلبيات', k: 'Alt+8' },
   { id: 'settings', label: 'الإعدادات', k: 'Alt+7' }
 ];
 
