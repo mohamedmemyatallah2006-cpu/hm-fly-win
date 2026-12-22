@@ -10,10 +10,10 @@ function loginHtml() {
     '<span class="num">' + dstr(new Date()) + ' ' + tstr(new Date()) + '</span>' +
     '<span style="background:#4d1122;border:1px solid #8a5c33;border-radius:12px;padding:1px 9px">دخول النظام</span></div>' +
     '<div style="display:flex;align-items:center;gap:8px"><b style="color:#fbeecb">HM Fly</b><span style="font-size:10px;color:#e3cba2">برنامج إدارة الصيدليات</span>' +
-    '<img src="icon.png" style="width:26px;height:26px;border-radius:5px" alt="HM Fly"></div></div>' +
+    '<img src="' + LOGO_SRC + '" style="width:26px;height:26px;border-radius:5px" alt="HM Fly"></div></div>' +
     '<div class="login-card" style="grid-template-columns:380px 1fr">' +
     '<div class="login-side">' +
-    '<h2><img src="icon.png" style="width:34px;height:34px;border-radius:7px" alt="HM Fly"> HM Fly</h2>' +
+    '<h2><img src="' + LOGO_SRC + '" style="width:34px;height:34px;border-radius:7px" alt="HM Fly"> HM Fly</h2>' +
     '<div style="font-size:11px;color:#e3cba2">برنامج إدارة الصيدليات</div>' +
     '<ul><li>بيع بالباركود مع التشغيلة والصلاحية</li><li>مخزون ونواقص وطلبيات الموردين</li>' +
     '<li>حسابات العملاء وشركات التأمين</li><li>تقارير وورديات وخزينة</li></ul>' +
@@ -76,9 +76,21 @@ function showActivation() {
     '<div class="field" style="margin-bottom:10px"><label>اسم الصيدلية (زي ما هو في الكود)</label><input id="shop" value="' + esc(st.pharmacy.name) + '"></div>' +
     '<div class="hint-err" id="aerr"></div>' +
     '<div style="display:flex;gap:8px;margin-top:6px"><button class="btn primary" style="flex:1;justify-content:center" data-act>تفعيل</button>' +
+    '<button class="btn" data-refresh>تحديث الأكواد</button>' +
     '<button class="btn" data-exit>خروج</button></div>' +
+    '<div class="mini" id="arefresh" style="margin-top:6px">لو الموزع لسه مديك الكود، اضغط «تحديث الأكواد» عشان البرنامج يقرا القائمة الجديدة من الموقع.</div>' +
     '<div class="mini" style="margin-top:10px">للاشتراك: واتساب <b class="num">+20 101 170 3980</b></div>' +
     '</div></div></div>';
+  const refresh = async (silent) => {
+    const el = $('#arefresh');
+    if (el) el.textContent = 'بيحدّث قائمة الأكواد من الموقع...';
+    const list = await loadRemoteLicenses();
+    if (el) el.textContent = list
+      ? 'تم تحديث قائمة الأكواد ✓ (' + list.length + ' كود على الموقع)'
+      : 'مفيش اتصال بالإنترنت — بستخدم آخر قائمة محفوظة على الجهاز';
+    if (!silent) toast(list ? 'تم تحديث قائمة الأكواد' : 'مفيش اتصال — القائمة زي ما هي', list ? 'ok' : 'bad');
+    return list;
+  };
   const act = async () => {
     const code = $('#code').value.trim(), shop = $('#shop').value.trim();
     const chk = await checkCode(code, shop);
@@ -87,11 +99,13 @@ function showActivation() {
     S.data.settings.license.expires = chk.expires;
     S.data.settings.pharmacy.name = shop;
     Store.save();
-    toast('تم تفعيل البرنامج حتى ' + dstr(chk.expires), 'ok');
+    await refresh(true);
     const ok = await licenseGate();
-    if (ok) showLogin(); else showActivation();
+    if (ok) { toast('تم تفعيل البرنامج حتى ' + dstr(chk.expires), 'ok'); showLogin(); }
+    else { $('#aerr').textContent = S.lic.msg; }
   };
   $('[data-act]').onclick = act;
+  $('[data-refresh]').onclick = () => refresh(false);
   $('[data-exit]').onclick = () => { if (window.hmfly && window.hmfly.quit) window.hmfly.quit(); };
   $('#code').onkeydown = e => { if (e.key === 'Enter') act(); };
   setTimeout(() => $('#code').focus(), 40);
