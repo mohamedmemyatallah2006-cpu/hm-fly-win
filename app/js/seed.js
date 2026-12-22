@@ -3,18 +3,18 @@ function seedData() {
   const today = new Date();
   const mk = (n) => { const d = new Date(today.getTime() + n * 86400000); return ymd(d); };
   const items = [
-    { code: '10021', barcode: '6221006778899', name: 'بنادول إكسترا 24 قرص', nameEn: 'Panadol Extra', company: 'GSK', form: 'أقراص مغلفة', active: 'باراسيتامول + كافيين', unit: 'علبة', unitsPerBox: 20, minQty: 12, price: 96, cost: 80, wholesale: 88, exempt: true, notes: '' },
-    { code: '10022', barcode: '6221006778905', name: 'أوجمنتين 1 جم', nameEn: 'Augmentin 1g', company: 'GSK', form: 'أقراص', active: 'أموكسيسيلين + كلافولانيك', unit: 'علبة', unitsPerBox: 14, minQty: 6, price: 210, cost: 180, wholesale: 195, exempt: false, notes: '' },
-    { code: '10023', barcode: '6221006778912', name: 'كونجستال 20 قرص', nameEn: 'Congestal', company: 'Sigma', form: 'أقراص', active: 'باراسيتامول + سودوإيفيدرين', unit: 'شريط', unitsPerBox: 20, minQty: 15, price: 45, cost: 34, wholesale: 40, exempt: true, notes: '' },
-    { code: '10024', barcode: '6221006778929', name: 'كتافلام 50 مجم', nameEn: 'Catatlam 50mg', company: 'Novartis', form: 'أمبولات', active: 'ديكلوفيناك صوديوم', unit: 'علبة', unitsPerBox: 5, minQty: 9, price: 96, cost: 80, wholesale: 90, exempt: false, notes: '' },
-    { code: '10025', barcode: '6221006778936', name: 'أنتينال 12 كبسولة', nameEn: 'Antinal', company: 'Amriya', form: 'كبسولات', active: 'نيفوروكسازيد', unit: 'شريط', unitsPerBox: 12, minQty: 8, price: 62, cost: 52, wholesale: 58, exempt: true, notes: '' },
-    { code: '10026', barcode: '6221006778943', name: 'فيتامين سي 1000 فوار', nameEn: 'Vit C 1000', company: 'Eva Pharma', form: 'فوار', active: 'حمض الأسكوربيك', unit: 'أنبوبة', unitsPerBox: 10, minQty: 6, price: 88, cost: 71, wholesale: 82, exempt: true, notes: '' },
-    { code: '10027', barcode: '6221006778950', name: 'لوسكاز 10 مجم', nameEn: 'Loscaz 10mg', company: 'EIPICO', form: 'أقراص', active: 'لوراتادين', unit: 'شريط', unitsPerBox: 10, minQty: 9, price: 58, cost: 41, wholesale: 52, exempt: false, notes: '' },
-    { code: '10028', barcode: '6221006778967', name: 'كلاريتين 10 مجم', nameEn: 'Claritin 10mg', company: 'GSK', form: 'أقراص', active: 'لوراتادين', unit: 'شريط', unitsPerBox: 10, minQty: 7, price: 72, cost: 58, wholesale: 66, exempt: false, notes: '' },
-    { code: '10029', barcode: '6221006778974', name: 'زنتاك 150 مجم', nameEn: 'Zantac 150mg', company: 'GSK', form: 'أقراص', active: 'رانيتيدين', unit: 'شريط', unitsPerBox: 10, minQty: 10, price: 44, cost: 33, wholesale: 40, exempt: true, notes: '' },
-    { code: '10030', barcode: '6221006778981', name: 'ديكلوفيناك جيل 1%', nameEn: 'Diclofenac Gel', company: 'Medical Union', form: 'جيل', active: 'ديكلوفيناك ديثيل أمين', unit: 'أنبوبة', unitsPerBox: 1, minQty: 6, price: 76, cost: 61, wholesale: 70, exempt: false, notes: '' },
-    { code: '10031', barcode: '6221006778998', name: 'بيبي كالم نقط', nameEn: 'Baby Calm', company: 'Rameda', form: 'نقط', active: 'سيميثيكون', unit: 'زجاجة', unitsPerBox: 1, minQty: 8, price: 36, cost: 26, wholesale: 32, exempt: true, notes: '' },
-    { code: '10032', barcode: '6221006779001', name: 'أموكسيل 250 شراب', nameEn: 'Amoxil 250', company: 'GSK', form: 'شراب', active: 'أموكسيسيلين', unit: 'زجاجة', unitsPerBox: 1, minQty: 8, price: 52, cost: 41, wholesale: 48, exempt: false, notes: '' }
+    { code: '10021', drugClass: 'مسكن وخافض حرارة', barcode: '6221006778899', name: 'بنادول إكسترا 24 قرص', nameEn: 'Panadol Extra', company: 'GSK', form: 'أقراص مغلفة', active: 'باراسيتامول + كافيين', unit: 'علبة', unitsPerBox: 20, minQty: 12, price: 96, cost: 80, wholesale: 88, exempt: true, notes: '' },
+    { code: '10022', drugClass: 'مضاد حيوي', barcode: '6221006778905', name: 'أوجمنتين 1 جم', nameEn: 'Augmentin 1g', company: 'GSK', form: 'أقراص', active: 'أموكسيسيلين + كلافولانيك', unit: 'علبة', unitsPerBox: 14, minQty: 6, price: 210, cost: 180, wholesale: 195, exempt: false, notes: '' },
+    { code: '10023', drugClass: 'جهاز تنفسي', barcode: '6221006778912', name: 'كونجستال 20 قرص', nameEn: 'Congestal', company: 'Sigma', form: 'أقراص', active: 'باراسيتامول + سودوإيفيدرين', unit: 'شريط', unitsPerBox: 20, minQty: 15, price: 45, cost: 34, wholesale: 40, exempt: true, notes: '' },
+    { code: '10024', drugClass: 'عظام ومفاصل', barcode: '6221006778929', name: 'كتافلام 50 مجم', nameEn: 'Catatlam 50mg', company: 'Novartis', form: 'أمبولات', active: 'ديكلوفيناك صوديوم', unit: 'علبة', unitsPerBox: 5, minQty: 9, price: 96, cost: 80, wholesale: 90, exempt: false, notes: '' },
+    { code: '10025', drugClass: 'جهاز هضمي', barcode: '6221006778936', name: 'أنتينال 12 كبسولة', nameEn: 'Antinal', company: 'Amriya', form: 'كبسولات', active: 'نيفوروكسازيد', unit: 'شريط', unitsPerBox: 12, minQty: 8, price: 62, cost: 52, wholesale: 58, exempt: true, notes: '' },
+    { code: '10026', drugClass: 'فيتامينات ومكملات', barcode: '6221006778943', name: 'فيتامين سي 1000 فوار', nameEn: 'Vit C 1000', company: 'Eva Pharma', form: 'فوار', active: 'حمض الأسكوربيك', unit: 'أنبوبة', unitsPerBox: 10, minQty: 6, price: 88, cost: 71, wholesale: 82, exempt: true, notes: '' },
+    { code: '10027', drugClass: 'حساسية', barcode: '6221006778950', name: 'لوسكاز 10 مجم', nameEn: 'Loscaz 10mg', company: 'EIPICO', form: 'أقراص', active: 'لوراتادين', unit: 'شريط', unitsPerBox: 10, minQty: 9, price: 58, cost: 41, wholesale: 52, exempt: false, notes: '' },
+    { code: '10028', drugClass: 'حساسية', barcode: '6221006778967', name: 'كلاريتين 10 مجم', nameEn: 'Claritin 10mg', company: 'GSK', form: 'أقراص', active: 'لوراتادين', unit: 'شريط', unitsPerBox: 10, minQty: 7, price: 72, cost: 58, wholesale: 66, exempt: false, notes: '' },
+    { code: '10029', drugClass: 'جهاز هضمي', barcode: '6221006778974', name: 'زنتاك 150 مجم', nameEn: 'Zantac 150mg', company: 'GSK', form: 'أقراص', active: 'رانيتيدين', unit: 'شريط', unitsPerBox: 10, minQty: 10, price: 44, cost: 33, wholesale: 40, exempt: true, notes: '' },
+    { code: '10030', drugClass: 'عظام ومفاصل', barcode: '6221006778981', name: 'ديكلوفيناك جيل 1%', nameEn: 'Diclofenac Gel', company: 'Medical Union', form: 'جيل', active: 'ديكلوفيناك ديثيل أمين', unit: 'أنبوبة', unitsPerBox: 1, minQty: 6, price: 76, cost: 61, wholesale: 70, exempt: false, notes: '' },
+    { code: '10031', drugClass: 'جهاز هضمي', barcode: '6221006778998', name: 'بيبي كالم نقط', nameEn: 'Baby Calm', company: 'Rameda', form: 'نقط', active: 'سيميثيكون', unit: 'زجاجة', unitsPerBox: 1, minQty: 8, price: 36, cost: 26, wholesale: 32, exempt: true, notes: '' },
+    { code: '10032', drugClass: 'مضاد حيوي', barcode: '6221006779001', name: 'أموكسيل 250 شراب', nameEn: 'Amoxil 250', company: 'GSK', form: 'شراب', active: 'أموكسيسيلين', unit: 'زجاجة', unitsPerBox: 1, minQty: 8, price: 52, cost: 41, wholesale: 48, exempt: false, notes: '' }
   ].map((it, i) => Object.assign({ id: 'it-' + pad(i + 1, 3), created: nowISO() }, it));
 
   const batches = [];
@@ -81,6 +81,7 @@ function seedData() {
     settings: {
       pharmacy: { name: 'صيدلية النور', branch: 'كفر الشيخ', phone: '047 322 4411', address: 'شارع الجيش — أمام مستشفى كفر الشيخ العام', taxId: '4411 322 047', crn: '2019 / 11224' },
       license: { code: 'HMFLY-RM23-48JY-LFJ5', expires: '2027-12-31', owner: 'محمد ميمي عطالله', device: 'صيدلية النور — كاشير 1' },
+      drugClasses: ["مضاد حيوي", "مسكن وخافض حرارة", "ضغط", "سكر", "فيتامينات ومكملات", "جهاز تنفسي", "جهاز هضمي", "جلدية", "عيون وأذن", "قلب", "أعصاب ونفسية", "عظام ومفاصل", "حساسية", "هرمونات", "مستلزمات ومستحضرات تجميل"],
       print: { width: 80, printer: 'EPSON TM-T20 — USB001', footer: 'شكراً لزيارتكم', showCompany: true, showExpiry: true, showCashier: true, copies: 2, showBarcode: true },
       pos: { allowNegative: false, expiryWarnDays: 90, defaultTax: 0 }
     },
