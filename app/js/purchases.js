@@ -8,7 +8,7 @@ Screens.purchases = function () {
     '<td class="c">' + (p.status === 'received' ? '—' : '<button class="btn sm primary" data-recv="' + i + '">استلام</button>') + '</td></tr>').join('');
   const html = '<div class="panel grow"><div class="ph">المشتريات وطلبيات الموردين <span class="badge" style="margin-right:auto">' + list.length + '</span>' +
     '<button class="btn sm" data-newpo style="margin-right:8px">طلبية جديدة</button></div>' +
-    '<div class="tbl-wrap"><table><thead><tr><th>رقم</th><th>التاريخ</th><th>المورد</th><th>أصناف</th><th>الإجمالي</th><th class="c">الحالة</th><th class="c">—</th></tr></thead><tbody>' +
+    '<div class="tbl-wrap"><table class="grid">' + cols([60,100,0,60,90,80,90]) + '><thead><tr><th>رقم</th><th>التاريخ</th><th>المورد</th><th>أصناف</th><th>الإجمالي</th><th class="c">الحالة</th><th class="c">—</th></tr></thead><tbody>' +
     (rows || '<tr><td colspan="7"><div class="empty">مفيش طلبيات لسه — اعمل طلبية من شاشة النواقص</div></td></tr>') + '</tbody></table></div>' +
     '<div class="pf"><span class="mini">«استلام» بيحوّل الطلبية لمخزون: بتدخل رقم التشغيلة والصلاحية وبتتضاف للأصناف.</span></div></div>';
   return {
@@ -26,7 +26,7 @@ function receivePO(i) {
   modal({
     title: 'استلام الطلبية ' + po.no, width: 620,
     body: '<div class="mini" style="margin-bottom:6px">اكتب رقم التشغيلة والصلاحية لكل صنف — الكمية اللي هتتضاف للمخزون.</div>' +
-      '<table><thead><tr><th>الصنف</th><th class="c">الكمية</th><th>التشغيلة</th><th>الصلاحية</th></tr></thead><tbody>' +
+      '<table class="grid">' + cols([0,70,100,120]) + '><thead><tr><th>الصنف</th><th class="c">الكمية</th><th>التشغيلة</th><th>الصلاحية</th></tr></thead><tbody>' +
       po.lines.map((l, j) => '<tr><td>' + esc(l.name) + '</td><td class="c"><input class="num" data-q="' + j + '" value="' + l.qty + '" style="width:60px;height:24px;text-align:center"></td>' +
         '<td><input data-b="' + j + '" placeholder="B0000" style="height:24px"></td><td><input type="date" data-e="' + j + '" value="' + ymd(new Date(Date.now() + 365 * 86400000)) + '" style="height:24px"></td></tr>').join('') +
       '</tbody></table>',
