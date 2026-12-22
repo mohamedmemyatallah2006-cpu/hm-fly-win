@@ -4,7 +4,7 @@ Screens.reports = function () {
   const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
   const dayInvs = S.data.invoices.filter(i => i.type === 'sale' && new Date(i.date).getTime() >= startOfDay);
   const sales = dayInvs.reduce((a, i) => a + i.total, 0);
-  const returns = S.data.invoices.filter(i => i.type === 'return').reduce((a, i) => a + i.total, 0);
+  const returns = S.data.invoices.filter(i => i.type === 'return' && new Date(i.date).getTime() >= startOfDay).reduce((a, i) => a + i.total, 0);
   const items = S.data.items.map(it => {
     const qty = S.data.invoices.filter(i => i.type === 'sale').reduce((a, inv) => a + inv.lines.filter(l => l.itemId === it.id).reduce((x, l) => x + l.qty, 0), 0);
     return { it, qty, value: qty * it.price };
@@ -13,7 +13,7 @@ Screens.reports = function () {
   for (let i = 6; i >= 0; i--) {
     const d = new Date(today.getTime() - i * 86400000);
     const key = ymd(d);
-    const v = S.data.invoices.filter(x => x.type === 'sale' && ymd(x.date) === key).reduce((a, x) => a + x.total, 0) || (i ? 3000 + Math.round(Math.random() * 4000) : sales);
+    const v = S.data.invoices.filter(x => x.type === 'sale' && ymd(x.date) === key).reduce((a, x) => a + x.total, 0);
     week.push({ d, v });
   }
   const maxV = Math.max.apply(null, week.map(w => w.v)) || 1;
