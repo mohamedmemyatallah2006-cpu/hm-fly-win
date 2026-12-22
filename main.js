@@ -145,14 +145,15 @@ const TEST_SCRIPT = `
     ok('code bound to shop name', !wrongShop.ok, wrongShop.msg);
 
     // shift
-    const sh = { id: uid('sh'), no: S.data.meta.counter.shift++, userId: 'u-1', label: 'صباحية', openedAt: nowISO(), openingCash: 500, sales: 0, count: 0, returns: 0, diff: 0, status: 'open' };
+    const sh = { id: uid('sh'), no: S.data.meta.counter.shift++, userId: S.session.userId, label: 'صباحية', openedAt: nowISO(), openingCash: 500, sales: 0, count: 0, returns: 0, diff: 0, status: 'open' };
     S.data.shifts.push(sh); S.session.shiftId = sh.id;
     ok('shift opened', DB.openShift() !== null);
 
     // cashier sale
     S.ui.cart = []; S.ui.discount = 0;
     go('cashier');
-    const it = DB.findCode('6221006778899');
+    const T1 = S.data.items[0], T2 = S.data.items[1], T3 = S.data.items[2];
+    const it = DB.findCode(T1.barcode);
     ok('barcode lookup', !!it, it && it.name);
     const stockBefore = DB.stock(it.id);
     addToCart(it); addToCart(it);
@@ -168,7 +169,7 @@ const TEST_SCRIPT = `
 
     // credit sale creates customer
     S.ui.cart = [];
-    addToCart(DB.findCode('10023'));
+    addToCart(DB.findCode(T2.code));
     const sub2 = S.ui.cart.reduce((a, l) => a + l.price * l.qty, 0);
     finishSale({ paid: 0, method: 'insurance', cname: 'عميل تجريبي آجل', total: sub2, sub: sub2 });
     const acc = S.data.accounts.find(a => a.name === 'عميل تجريبي آجل');
@@ -176,17 +177,17 @@ const TEST_SCRIPT = `
     const dlg2 = document.querySelector('.mask'); if (dlg2) dlg2.remove();
 
     // hold + recall
-    S.ui.cart = []; addToCart(DB.findCode('10025'));
+    S.ui.cart = []; addToCart(DB.findCode(T3.code));
     holdCart();
     ok('hold clears cart', S.ui.cart.length === 0 && S.data.held.length === 1);
     S.ui.cart = S.data.held[0].cart; S.data.held = [];
     ok('recall restores cart', S.ui.cart.length === 1);
 
     // return
-    const before = DB.stock(DB.findCode('6221006778899').id);
-    const firstSale = S.data.invoices.find(i => i.type === 'sale' && i.lines[0].itemId === DB.findCode('6221006778899').id);
+    const before = DB.stock(DB.findCode(T1.barcode).id);
+    const firstSale = S.data.invoices.find(i => i.type === 'sale' && i.lines[0].itemId === DB.findCode(T1.barcode).id);
     S.data.batches.find(b => b.itemId === firstSale.lines[0].itemId && b.batch === firstSale.lines[0].batch).qty += 2;
-    ok('return restocks', DB.stock(DB.findCode('6221006778899').id) === before + 2);
+    ok('return restocks', DB.stock(DB.findCode(T1.barcode).id) === before + 2);
 
     // items: price edit keeps history
     S.ui.itemSel = it.id; go('items');
@@ -203,7 +204,7 @@ const TEST_SCRIPT = `
     S.ui.po = [{ itemId: it.id, qty: 10 }];
     go('po');
     savePO();
-    ok('purchase order saved', (S.data.purchases || []).length === 1, 'total=' + (S.data.purchases[0] || {}).total);
+    ok('purchase order saved', (S.data.purchases || []).length >= 1 && (S.data.purchases[0].lines || []).length > 0, 'count=' + (S.data.purchases || []).length + ' total=' + (S.data.purchases[0] || {}).total);
 
     // ---- orders: per-supplier catalogue / A4 print / bonus on receive / supplier return
     const supA = S.data.suppliers[0], supB = S.data.suppliers[1];
