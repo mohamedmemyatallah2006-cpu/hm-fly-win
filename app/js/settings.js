@@ -1,11 +1,29 @@
 /* ===== وضع العرض — تشغيل/إيقاف/استرجاع ===== */
 const DEMO_BK = 'hmfly.predemo.v1';
-function demoBackupExists() { try { return !!localStorage.getItem(DEMO_BK); } catch (e) { return false; } }
-function readDemoBackup() { try { const raw = localStorage.getItem(DEMO_BK); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } }
+/* النسخة الاحتياطية بتتحفظ في ملف جوه مجلد بيانات البرنامج (Electron)، وبـ localStorage لو شغال في المتصفح */
+async function demoBackupWrite(obj) {
+  const json = JSON.stringify(obj);
+  if (window.hmfly && window.hmfly.demoBackup) {
+    try { if (await window.hmfly.demoBackup.write(json)) return true; } catch (e) {}
+  }
+  try { localStorage.setItem(DEMO_BK, json); return true; } catch (e) { return false; }
+}
+async function demoBackupRead() {
+  let raw = null;
+  if (window.hmfly && window.hmfly.demoBackup) { try { raw = await window.hmfly.demoBackup.read(); } catch (e) {} }
+  if (!raw) { try { raw = localStorage.getItem(DEMO_BK); } catch (e) {} }
+  if (!raw) return null;
+  try { const d = JSON.parse(raw); return d && Array.isArray(d.items) ? d : null; } catch (e) { return null; }
+}
+async function demoBackupClear() {
+  if (window.hmfly && window.hmfly.demoBackup) { try { await window.hmfly.demoBackup.clear(); } catch (e) {} }
+  try { localStorage.removeItem(DEMO_BK); } catch (e) {}
+}
 
-function startDemoMode() {
+async function startDemoMode() {
   const cur = S.data;
-  try { localStorage.setItem(DEMO_BK, JSON.stringify(cur)); } catch (e) {}
+  const saved = await demoBackupWrite(cur);
+  if (!saved) { toast('مش قادر أحفظ نسخة احتياطية من بياناتك — وضع العرض اتلغى عشان بياناتك متضيعش', 'bad'); return; }
   const d = demoData();
   const mine = (cur.users || []).filter(u => !/^du-/.test(u.id)).map(u => Object.assign({}, u, { role: 'مدير', can: { reports: 1, settings: 1, price: 1, discount: 1, delete: 1, accounts: 1 } }));
   d.users = mine.concat(d.users);
@@ -17,9 +35,9 @@ function startDemoMode() {
   toast('وضع العرض شغال — البيانات تجريبية', 'ok');
 }
 
-function stopDemoMode() {
+async function stopDemoMode() {
   const st = S.data.settings;
-  const bk = readDemoBackup();
+  const bk = await demoBackupRead();
   let owner = (S.data.users || []).filter(u => !/^du-/.test(u.id));
   if (!owner.length && bk && Array.isArray(bk.users)) owner = bk.users.filter(u => !/^du-/.test(u.id));
   if (!owner.length) owner = (S.data.users || []).slice(0, 1);
@@ -31,11 +49,11 @@ function stopDemoMode() {
   toast('اتوقف وضع العرض — البرنامج فاضي', 'ok');
 }
 
-function restoreDemoBackup() {
-  const bk = readDemoBackup();
+async function restoreDemoBackup() {
+  const bk = await demoBackupRead();
   if (!bk || !Array.isArray(bk.items)) { toast('مفيش نسخة محفوظة', 'bad'); return; }
   S.data = bk;
-  try { localStorage.removeItem(DEMO_BK); } catch (e) {}
+  await demoBackupClear();
   S.session.shiftId = (S.data.shifts.find(s => s.status === 'open') || {}).id || null;
   Store.save(); S.ui.setTab = 'demo'; render();
   toast('رجعت بياناتك اللي قبل العرض', 'ok');
@@ -106,7 +124,7 @@ Screens.settings = function () {
           .map(r => '<tr><td>' + r[0] + '</td><td class="num">' + r[1] + '</td></tr>').join('') + '</tbody></table></div>' : '') +
       '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">' +
       (on ? '<button class="btn danger" data-demo-off>إيقاف وضع العرض ومسح بياناته</button>' : '<button class="btn primary" data-demo-on>تشغيل وضع العرض</button>') +
-      (demoBackupExists() ? '<button class="btn" data-demo-back>استرجاع بياناتي قبل العرض</button>' : '') +
+      '<button class="btn" data-demo-back>استرجاع بياناتي قبل العرض</button>' +
       '</div>' +
       '<div class="mini" style="margin-top:10px">لما تشغّل وضع العرض بنحفظ نسخة من بياناتك الحالية على نفس الجهاز، وتقدر ترجعها بـ«استرجاع بياناتي قبل العرض». «إيقاف وضع العرض» بيمسح بيانات العرض ويسيب الترخيص وبيانات الصيدلية وصاحب الصيدلية بس.</div></div></div>';
   } else if (tab === 'lic') {
