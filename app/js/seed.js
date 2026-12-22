@@ -85,7 +85,8 @@ function seedData() {
       license: { code: 'HMFLY-RM23-48JY-LFJ5', expires: '2027-12-31', owner: 'محمد ميمي عطالله', device: 'صيدلية النور — كاشير 1' },
       drugClasses: ["مضاد حيوي", "مسكن وخافض حرارة", "ضغط", "سكر", "فيتامينات ومكملات", "جهاز تنفسي", "جهاز هضمي", "جلدية", "عيون وأذن", "قلب", "أعصاب ونفسية", "عظام ومفاصل", "حساسية", "هرمونات", "مستلزمات ومستحضرات تجميل"],
       print: { width: 80, printer: 'EPSON TM-T20 — USB001', footer: 'شكراً لزيارتكم', showCompany: true, showExpiry: true, showCashier: true, copies: 2, showBarcode: true },
-      pos: { allowNegative: false, expiryWarnDays: 90, defaultTax: 0 }
+      pos: { allowNegative: false, expiryWarnDays: 90, defaultTax: 0 },
+      ui: { theme: 'wine' }
     },
     users, items, batches, suppliers, accounts, shifts, invoices,
     purchases: [], expenses: [], returns: [], held: [],
