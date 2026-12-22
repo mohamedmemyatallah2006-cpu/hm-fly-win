@@ -186,3 +186,26 @@ td.c,th.c{text-align:center}
 .tile kbd{background:#efe0ba;border:1px solid #d9c79b;border-radius:3px;padding:0 4px;font-size:9px;color:#7a5a12}
 .empty{padding:24px;text-align:center;color:var(--muted);font-size:12px}
 .lock-note{background:#fbe3e1;border:1px solid #efc0bc;color:#8c1d16;border-radius:5px;padding:7px 10px;font-size:11.5px;font-weight:600}
+
+/* fixed layout tables: header and value always in the same column */
+table.inv{table-layout:auto;width:100%}
+table.inv th,table.inv td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
+table.inv th:nth-child(1),table.inv td:nth-child(1){width:36px}
+table.inv th:nth-child(3),table.inv td:nth-child(3){width:100px}
+table.inv th:nth-child(4),table.inv td:nth-child(4){width:92px}
+table.inv th:nth-child(5),table.inv td:nth-child(5){width:92px}
+table.inv th:nth-child(6),table.inv td:nth-child(6){width:74px}
+table.inv th:nth-child(7),table.inv td:nth-child(7){width:84px}
+table.inv th:nth-child(8),table.inv td:nth-child(8){width:94px}
+table.inv th:nth-child(9),table.inv td:nth-child(9){width:44px}
+table.inv .num{display:inline;unicode-bidi:isolate}
+table.inv td.c,table.inv th.c{text-align:center}
+/* every table: fixed layout, one colgroup sets the widths, header and cell share one class */
+table.grid{table-layout:auto;width:100%;border-collapse:collapse}
+table.grid th,table.grid td{padding:0 11px;height:31px;vertical-align:middle;text-align:right;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:1px solid #ece0c4}
+table.grid th:first-child,table.grid td:first-child{border-left:none}
+table.grid thead th{background:var(--th);color:var(--ink-2);font-weight:700;font-size:11px;border-bottom:1px solid #dcc794}
+table.grid .num{display:inline;unicode-bidi:isolate;direction:ltr}
+table.grid td.c,table.grid th.c{text-align:center}
+table.grid td.money{font-weight:700}
