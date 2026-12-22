@@ -86,7 +86,8 @@ function seedData() {
       drugClasses: ["مضاد حيوي", "مسكن وخافض حرارة", "ضغط", "سكر", "فيتامينات ومكملات", "جهاز تنفسي", "جهاز هضمي", "جلدية", "عيون وأذن", "قلب", "أعصاب ونفسية", "عظام ومفاصل", "حساسية", "هرمونات", "مستلزمات ومستحضرات تجميل"],
       print: { width: 80, printer: 'EPSON TM-T20 — USB001', footer: 'شكراً لزيارتكم', showCompany: true, showExpiry: true, showCashier: true, copies: 2, showBarcode: true },
       pos: { allowNegative: false, expiryWarnDays: 90, defaultTax: 0 },
-      ui: { theme: 'wine' }
+      ui: { theme: 'wine' },
+      drugClassNotes: {}
     },
     users, items, batches, suppliers, accounts, shifts, invoices,
     purchases: [], expenses: [], returns: [], held: [],
