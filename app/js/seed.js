@@ -80,7 +80,7 @@ function seedData() {
     meta: { version: 1, createdAt: nowISO(), savedAt: nowISO(), licenseList: [], counter: { invoice: 1250, purchase: 128, shift: 5 } },
     settings: {
       pharmacy: { name: 'صيدلية النور', branch: 'كفر الشيخ', phone: '047 322 4411', address: 'شارع الجيش — أمام مستشفى كفر الشيخ العام', taxId: '4411 322 047', crn: '2019 / 11224' },
-      license: { code: 'HMFLY-RM23-47EP-SAQ4', expires: '2027-12-31', owner: 'محمد ميمي عطالله', device: 'صيدلية النور — كاشير 1' },
+      license: { code: 'HMFLY-RM23-48JY-LFJ5', expires: '2027-12-31', owner: 'محمد ميمي عطالله', device: 'صيدلية النور — كاشير 1' },
       print: { width: 80, printer: 'EPSON TM-T20 — USB001', footer: 'شكراً لزيارتكم', showCompany: true, showExpiry: true, showCashier: true, copies: 2, showBarcode: true },
       pos: { allowNegative: false, expiryWarnDays: 90, defaultTax: 0 }
     },
