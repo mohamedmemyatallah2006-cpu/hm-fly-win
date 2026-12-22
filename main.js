@@ -277,6 +277,12 @@ const TEST_SCRIPT = `
     document.querySelector('[data-clsnote]').click();
     await new Promise(r => setTimeout(r, 150));
     ok('type note saved', (S.data.settings.drugClassNotes || {})[tName] === 'ملاحظة اختبار للمتدرب', String((S.data.settings.drugClassNotes || {})[tName]));
+    document.querySelector('[data-clsnoteclear]').click();
+    await new Promise(r => setTimeout(r, 150));
+    ok('type note cleared', !(S.data.settings.drugClassNotes || {})[tName], 'note=' + String((S.data.settings.drugClassNotes || {})[tName]));
+    const noteBtns = document.querySelectorAll('[data-clsnote], [data-clsnoteclear]');
+    const g1 = noteBtns[0].getBoundingClientRect(), g2 = noteBtns[1].getBoundingClientRect();
+    ok('note buttons both visible, no overlap', noteBtns.length === 2 && g2.right <= g1.left + 1 && g2.left >= 0 && g1.right <= window.innerWidth, 'save=' + Math.round(g1.left) + '-' + Math.round(g1.right) + ' clear=' + Math.round(g2.left) + '-' + Math.round(g2.right));
     const beforeAdd = S.data.items.filter(i => String(i.drugClass || '').trim() === tName).length;
     document.querySelector('[data-clsadd]').click();
     await new Promise(r => setTimeout(r, 220));
@@ -285,6 +291,19 @@ const TEST_SCRIPT = `
     if (addBtns.length) { addBtns[0].click(); await new Promise(r => setTimeout(r, 220)); }
     ok('item added to type', S.data.items.filter(i => String(i.drugClass || '').trim() === tName).length === beforeAdd + 1, beforeAdd + ' -> ' + S.data.items.filter(i => String(i.drugClass || '').trim() === tName).length);
     const cmask = document.querySelector('.mask'); if (cmask) cmask.remove();
+    S.ui.classSel = ''; render();
+    await new Promise(r => setTimeout(r, 160));
+    document.querySelector('[data-clsnew]').click();
+    await new Promise(r => setTimeout(r, 220));
+    const nInp = document.getElementById('ncName');
+    ok('new type dialog opens', !!nInp);
+    if (nInp) {
+      nInp.value = 'نوع اختبار';
+      document.querySelector('[data-ok]').click();
+      await new Promise(r => setTimeout(r, 220));
+    }
+    ok('new type added', classNames().indexOf('نوع اختبار') >= 0, 'types=' + classNames().length);
+    const nMask = document.querySelector('.mask'); if (nMask) nMask.remove();
     S.ui.classSel = ''; render();
 
     // daily report: data, HTML, WhatsApp text, real PDF through the main process
