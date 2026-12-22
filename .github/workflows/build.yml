@@ -21,6 +21,9 @@ jobs:
         shell: powershell
         continue-on-error: true
         run: ./tools/selftest.ps1
+      - name: Ensure release notes exist
+        shell: powershell
+        run: if (-not (Test-Path dist/release-notes.md)) { 'Self test did not run to completion.' | Out-File -Encoding UTF8 dist/release-notes.md }
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
