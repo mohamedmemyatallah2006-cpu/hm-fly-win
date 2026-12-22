@@ -1,0 +1,149 @@
+/* ===== HM Fly — settings ===== */
+Screens.settings = function () {
+  const tab = S.ui.setTab || 'pharm';
+  const st = S.data.settings;
+  const tabs = [['pharm', 'بيانات الصيدلية'], ['print', 'الفاتورة والطباعة'], ['keys', 'الاختصارات'], ['users', 'المستخدمون والصلاحيات'], ['backup', 'النسخ الاحتياطي'], ['lic', 'الترخيص والتفعيل'], ['theme', 'المظهر'], ['about', 'حول البرنامج']];
+  let body = '';
+  if (tab === 'pharm') {
+    body = '<div class="panel"><div class="ph">بيانات الصيدلية</div><div class="pb" style="padding:10px">' +
+      '<div class="grid2"><div class="field"><label>اسم الصيدلية</label><input id="s-name" value="' + esc(st.pharmacy.name) + '"></div>' +
+      '<div class="field"><label>الفرع</label><input id="s-branch" value="' + esc(st.pharmacy.branch) + '"></div>' +
+      '<div class="field"><label>الهاتف</label><input id="s-phone" class="num" value="' + esc(st.pharmacy.phone) + '"></div>' +
+      '<div class="field"><label>السجل التجاري</label><input id="s-crn" class="num" value="' + esc(st.pharmacy.crn) + '"></div>' +
+      '<div class="field" style="grid-column:1/-1"><label>العنوان</label><input id="s-address" value="' + esc(st.pharmacy.address) + '"></div>' +
+      '<div class="field" style="grid-column:1/-1"><label>الرقم الضريبي</label><input id="s-tax" class="num" value="' + esc(st.pharmacy.taxId) + '"></div></div>' +
+      '<div class="grid3" style="margin-top:10px"><div class="field"><label>تنبيه انتهاء الصلاحية (يوم)</label><input id="s-exp" class="num" value="' + st.pos.expiryWarnDays + '"></div>' +
+      '<div class="field"><label>السماح بالبيع بالسالب</label><select id="s-neg"><option value="0"' + (!st.pos.allowNegative ? ' selected' : '') + '>لا</option><option value="1"' + (st.pos.allowNegative ? ' selected' : '') + '>نعم</option></select></div>' +
+      '<div class="field"><label>نسبة الضريبة الافتراضية %</label><input id="s-taxr" class="num" value="' + st.pos.defaultTax + '"></div></div>' +
+      '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn primary" data-save-pharm>حفظ <kbd>Ctrl+S</kbd></button></div></div></div>';
+  } else if (tab === 'print') {
+    body = '<div class="panel"><div class="ph">الفاتورة والطباعة</div><div class="pb" style="padding:10px">' +
+      '<div class="grid2"><div class="field"><label>نوع الفاتورة</label><select><option>حرارية 80 مم</option><option>حرارية 58 مم</option><option>A4</option></select></div>' +
+      '<div class="field"><label>الطابعة</label><select><option>' + esc(st.print.printer) + '</option><option>Microsoft Print to PDF</option></select></div>' +
+      '<div class="field"><label>ترويسة الفاتورة</label><input value="' + esc(st.pharmacy.name + ' — ' + st.pharmacy.branch) + '"></div>' +
+      '<div class="field"><label>تذييل الفاتورة</label><input id="s-footer" value="' + esc(st.print.footer) + '"></div>' +
+      '<div class="field"><label>عدد النسخ</label><input id="s-copies" class="num" value="' + st.print.copies + '"></div>' +
+      '<div class="field"><label>محتوى الطباعة</label><select><option>فاتورة + باركود الصنف</option><option>فاتورة فقط</option></select></div></div>' +
+      '<div style="display:flex;gap:14px;margin-top:10px;font-size:12px">' +
+      '<label><input type="checkbox" ' + (st.print.showCompany ? 'checked' : '') + '> إظهار اسم الشركة والتشغيلة</label>' +
+      '<label><input type="checkbox" ' + (st.print.showExpiry ? 'checked' : '') + '> إظهار تاريخ الصلاحية</label>' +
+      '<label><input type="checkbox" ' + (st.print.showCashier ? 'checked' : '') + '> إظهار اسم الكاشير</label></div>' +
+      '<div style="display:flex;gap:8px;margin-top:12px"><button class="btn primary" data-save-print>حفظ <kbd>Ctrl+S</kbd></button>' +
+      '<button class="btn" data-testprint>تجربة طباعة <kbd>Ctrl+P</kbd></button><button class="btn" data-reset-print>استعادة الافتراضي</button></div></div></div>';
+  } else if (tab === 'users') {
+    body = '<div class="panel grow"><div class="ph">المستخدمون والصلاحيات <span class="badge" style="margin-right:auto">' + S.data.users.length + '</span>' +
+      '<button class="btn sm primary" data-adduser style="margin-right:8px">مستخدم جديد</button></div>' +
+      '<div class="tbl-wrap"><table><thead><tr><th>الاسم</th><th>الدور</th><th class="c">التقارير</th><th class="c">الإعدادات</th><th class="c">تعديل السعر</th><th class="c">الخصم</th><th class="c">حذف سطر</th><th class="c">—</th></tr></thead><tbody>' +
+      S.data.users.map(u => '<tr><td><b>' + esc(u.name) + '</b></td><td>' + esc(u.role) + '</td>' +
+        ['reports', 'settings', 'price', 'discount', 'delete'].map(k => '<td class="c">' + (u.can[k] ? '✔' : '—') + '</td>').join('') +
+        '<td class="c"><button class="btn sm" data-pin="' + u.id + '">كلمة المرور</button></td></tr>').join('') +
+      '</tbody></table></div><div class="pf"><span class="mini">الكاشير بيبيع بس — مش بيشوف التقارير ولا الإعدادات ولا يعدّل سعر.</span></div></div>';
+  } else if (tab === 'backup') {
+    const last = S.data.meta.savedAt;
+    body = '<div class="panel"><div class="ph">النسخ الاحتياطي</div><div class="pb" style="padding:10px">' +
+      '<div class="tot-row"><span>آخر حفظ للبيانات</span><b class="num">' + dstr(last) + ' ' + tstr(last) + '</b></div>' +
+      '<div class="tot-row"><span>حجم البيانات</span><b class="num">' + Math.round(JSON.stringify(S.data).length / 1024) + ' KB</b></div>' +
+      '<div class="tot-row"><span>مكان البيانات</span><span class="mini num">' + esc((window.hmfly && window.hmfly.dataPath) ? window.hmfly.dataPath : 'متصفح — localStorage') + '</span></div>' +
+      '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn primary" data-export>نسخة احتياطية على الجهاز</button>' +
+      '<button class="btn" data-import>استرجاع من ملف</button><button class="btn danger" data-reset>مسح كل البيانات والبدء من جديد</button></div>' +
+      '<div class="mini" style="margin-top:10px">النسخة بتتحفظ تلقائي مع كل عملية. الملف بيطلع JSON تقدر تحفظه على فلاشة أو تبعته لنفسك.</div></div></div>';
+  } else if (tab === 'lic') {
+    body = '<div class="panel"><div class="ph">الترخيص والتفعيل</div><div class="pb" style="padding:10px">' +
+      '<div class="tot-row"><span>اسم المرخَّص له</span><b>' + esc(st.license.owner) + '</b></div>' +
+      '<div class="tot-row"><span>الجهاز</span><span>' + esc(st.license.device || '—') + '</span></div>' +
+      '<div class="tot-row"><span>رقم الرخصة</span><b class="num">' + esc(st.license.code || '—') + '</b></div>' +
+      '<div class="tot-row"><span>سارية حتى</span><b class="num">' + (st.license.expires ? dstr(st.license.expires) : '—') + '</b></div>' +
+      '<div class="tot-row"><span>حالة الترخيص</span><span class="badge ' + (S.lic.ok ? 'green' : 'red') + '">' + (S.lic.ok ? 'مفعّل' : 'غير مفعّل') + '</span></div>' +
+      '<div class="field" style="margin-top:12px"><label>تجديد / تغيير الكود</label><input id="l-code" class="num" style="text-align:left" placeholder="HMFLY-XXXX-XXXX-XXXX"></div>' +
+      '<div class="grid2" style="margin-top:8px"><button class="btn primary" data-act>تفعيل الكود</button><button class="btn" data-copy>نسخ رقم الرخصة</button></div>' +
+      '<div class="mini" style="margin-top:10px">الكود بيشتغل أوفلاين. لو البرنامج اتوصل بالنت بيتأكد من قائمة الأكواد على السيرفر — لو الاشتراك متوقف بيتقفل عند العميل.</div></div></div>';
+  } else if (tab === 'keys') {
+    body = '<div class="panel grow"><div class="ph">الاختصارات</div><div class="tbl-wrap"><table><thead><tr><th>الاختصار</th><th>الوظيفة</th><th>الشاشة</th></tr></thead><tbody>' +
+      [['F1', 'البيع', 'كل الشاشات'], ['Alt+2', 'الأصناف', 'كل الشاشات'], ['Alt+3', 'المخزون', 'كل الشاشات'], ['Alt+4', 'النواقص', 'كل الشاشات'],
+       ['Alt+5', 'الحسابات', 'كل الشاشات'], ['Alt+6', 'التقارير', 'كل الشاشات'], ['Alt+7', 'الإعدادات', 'كل الشاشات'],
+       ['F2', 'بحث', 'البيع / الأصناف / المخزون'], ['F3', 'العميل', 'البيع'], ['F4', 'دفع', 'البيع'], ['F6', 'خصم', 'البيع'],
+       ['F7', 'تعديل كمية', 'البيع / المخزون'], ['F8', 'تعليق الفاتورة', 'البيع'], ['F9', 'استرجاع / جلب النواقص', 'البيع / النواقص'],
+       ['Ctrl+S', 'حفظ', 'الأصناف / الطلبية / الإعدادات'], ['Ctrl+P', 'طباعة', 'الفاتورة / الملصق / التقرير'], ['Ctrl+R', 'مرتجع بيع', 'البيع'], ['Esc', 'إلغاء / رجوع', 'كل الشاشات']]
+        .map(r => '<tr><td><kbd style="background:#efe0ba;border:1px solid #d9c79b;border-radius:3px;padding:1px 5px">' + r[0] + '</kbd></td><td>' + r[1] + '</td><td class="mini">' + r[2] + '</td></tr>').join('') +
+      '</tbody></table></div></div>';
+  } else if (tab === 'theme') {
+    body = '<div class="panel"><div class="ph">المظهر</div><div class="pb" style="padding:10px"><div class="mini">المظهر الحالي: نبيتي وذهبي (HM Fly).</div>' +
+      '<div style="display:flex;gap:10px;margin-top:10px"><div style="width:90px;height:60px;border-radius:6px;background:linear-gradient(180deg,#7a2039,#5f1529)"></div>' +
+      '<div style="width:90px;height:60px;border-radius:6px;background:linear-gradient(180deg,#e9cd82,#c9a227)"></div>' +
+      '<div style="width:90px;height:60px;border-radius:6px;background:#f8f2e2;border:1px solid #e2d0a4"></div></div>' +
+      '<div class="mini" style="margin-top:10px">ألوان تانية (أخضر / أزرق) هتتضاف في تحديث جاي.</div></div></div>';
+  } else {
+    body = '<div class="panel"><div class="ph">حول البرنامج</div><div class="pb" style="padding:12px;font-size:12.5px;line-height:2">' +
+      '<div><b>HM Fly</b> — برنامج إدارة الصيدليات</div><div>الإصدار ' + APP_VERSION + '</div>' +
+      '<div>برمجة وتطوير: محمد ميمي عطالله</div><div>© 2026 — كل الحقوق محفوظة</div>' +
+      '<div class="mini" style="margin-top:8px">للاشتراك والدعم: واتساب +20 101 170 3980</div></div></div>';
+  }
+
+  const html = '<div class="row grow"><div class="col" style="width:200px;flex:0 0 200px"><div class="panel grow"><div class="ph">الإعدادات</div>' +
+    '<div class="pb" style="padding:8px"><div class="side-tabs">' +
+    tabs.map(t => '<button class="' + (tab === t[0] ? 'on' : '') + '" data-stab="' + t[0] + '">' + t[1] + '</button>').join('') +
+    '</div></div></div></div><div class="col grow">' + body + '</div></div>';
+  return {
+    html,
+    shortcuts: [['Ctrl+S', 'حفظ'], ['Ctrl+P', 'تجربة طباعة'], ['Tab', 'الحقل التالي'], ['Alt+1', 'البيع']],
+    after() {
+      $$('[data-stab]').forEach(b => b.onclick = () => { S.ui.setTab = b.dataset.stab; render(); });
+      const sp = $('[data-save-pharm]');
+      if (sp) sp.onclick = () => {
+        Object.assign(st.pharmacy, { name: $('#s-name').value.trim(), branch: $('#s-branch').value.trim(), phone: $('#s-phone').value.trim(), crn: $('#s-crn').value.trim(), address: $('#s-address').value.trim(), taxId: $('#s-tax').value.trim() });
+        st.pos.expiryWarnDays = num($('#s-exp').value); st.pos.allowNegative = $('#s-neg').value === '1'; st.pos.defaultTax = num($('#s-taxr').value);
+        Store.save(); render(); toast('تم حفظ بيانات الصيدلية', 'ok');
+      };
+      const spr = $('[data-save-print]');
+      if (spr) spr.onclick = () => { st.print.footer = $('#s-footer').value; st.print.copies = num($('#s-copies').value); Store.save(); toast('تم حفظ إعدادات الطباعة', 'ok'); };
+      const tp = $('[data-testprint]'); if (tp) tp.onclick = () => printHtml('<div style="text-align:center"><b>' + esc(st.pharmacy.name) + '</b><br>فاتورة تجريبية<br>HM Fly ' + APP_VERSION + '</div>');
+      $$('[data-pin]').forEach(b => b.onclick = () => {
+        const u = DB.user(b.dataset.pin);
+        modal({
+          title: 'كلمة مرور ' + u.name, width: 380,
+          body: '<div class="field"><label>كلمة المرور الجديدة</label><input id="np" class="num" value="' + u.pin + '"></div>',
+          footer: '<button class="btn primary" data-ok>حفظ</button><button class="btn" data-close>إلغاء</button>',
+          onMount(m, close) { $('[data-ok]', m).onclick = () => { u.pin = $('#np', m).value.trim() || u.pin; S.data.meta.pinChanged = true; Store.save(); close(); toast('اتغيرت كلمة المرور', 'ok'); }; }
+        });
+      });
+      const au = $('[data-adduser]'); if (au) au.onclick = () => {
+        modal({
+          title: 'مستخدم جديد', width: 420,
+          body: '<div class="field"><label>الاسم</label><input id="un"></div><div class="field"><label>الدور</label><select id="ur"><option>كاشير</option><option>صيدلي</option><option>مدير</option></select></div>' +
+            '<div class="field"><label>كلمة المرور</label><input id="up" class="num" value="0000"></div>',
+          footer: '<button class="btn primary" data-ok>حفظ</button><button class="btn" data-close>إلغاء</button>',
+          onMount(m, close) { $('[data-ok]', m).onclick = () => {
+            const role = $('#ur', m).value;
+            S.data.users.push({ id: uid('u'), name: $('#un', m).value.trim() || 'مستخدم', role, pin: $('#up', m).value,
+              can: { reports: role !== 'كاشير' ? 1 : 0, settings: role === 'مدير' ? 1 : 0, price: role !== 'كاشير' ? 1 : 0, discount: 1, delete: role !== 'كاشير' ? 1 : 0, accounts: role !== 'كاشير' ? 1 : 0 } });
+            Store.save(); close(); render(); toast('اتضاف المستخدم', 'ok');
+          }; }
+        });
+      };
+      const ex = $('[data-export]'); if (ex) ex.onclick = async () => {
+        const json = JSON.stringify(S.data, null, 1);
+        if (window.hmfly && window.hmfly.exportData) { const r = await window.hmfly.exportData(json); toast(r ? 'اتحفظت النسخة' : 'اتلغى الحفظ', r ? 'ok' : 'bad'); }
+        else { const a = document.createElement('a'); a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(json); a.download = 'hmfly-backup-' + ymd(new Date()) + '.json'; a.click(); toast('اتنزلت النسخة', 'ok'); }
+      };
+      const im = $('[data-import]'); if (im) im.onclick = () => {
+        const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json';
+        inp.onchange = () => {
+          const f = inp.files[0]; if (!f) return;
+          const rd = new FileReader();
+          rd.onload = () => { try { const d = JSON.parse(rd.result); if (!d.items) throw 0; S.data = d; Store.save(); render(); toast('تم استرجاع النسخة', 'ok'); } catch (e) { toast('الملف مش نسخة صحيحة', 'bad'); } };
+          rd.readAsText(f);
+        };
+        inp.click();
+      };
+      const rs = $('[data-reset]'); if (rs) rs.onclick = () => confirmBox('مسح كل البيانات', 'هتتمسح الأصناف والفواتير والحسابات كلها ويرجع البرنامج زي أول مرة. متأكد؟', () => { S.data = seedData(); Store.save(); S.session.userId = null; showLogin(); }, 'امسح كل حاجة');
+      const ac = $('[data-act]'); if (ac) ac.onclick = async () => {
+        const code = $('#l-code').value.trim();
+        const chk = await checkCode(code, null);
+        if (!chk.ok) { toast(chk.msg, 'bad'); return; }
+        st.license.code = code.toUpperCase(); st.license.expires = chk.expires; Store.save();
+        const ok = await licenseGate(); toast(ok ? 'تم التفعيل حتى ' + dstr(chk.expires) : S.lic.msg, ok ? 'ok' : 'bad'); render();
+      };
+      const cp = $('[data-copy]'); if (cp) cp.onclick = () => { navigator.clipboard && navigator.clipboard.writeText(st.license.code || ''); toast('اتنسخ رقم الرخصة', 'ok'); };
+    }
+  };
+};
