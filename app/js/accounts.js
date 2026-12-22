@@ -21,7 +21,7 @@ Screens.accounts = function () {
     '<button data-tab="ins">شركات التأمين</button><button data-tab="exp">المصروفات</button></div>' +
     '<button class="btn primary block" style="margin-top:10px" data-newac>حساب جديد</button></div></div></div>' +
     '<div class="col grow"><div class="panel grow"><div class="ph">' + (tab === 'customer' ? 'العملاء' : 'الموردين') + ' <span class="badge" style="margin-right:auto">' + list.length + '</span></div>' +
-    '<div class="tbl-wrap"><table><thead><tr><th>الاسم</th><th>الهاتف</th><th>الرصيد</th><th class="c">الحالة</th><th class="c">إجراءات</th></tr></thead><tbody>' +
+    '<div class="tbl-wrap"><table class="grid">' + cols([0,120,90,80,210]) + '><thead><tr><th>الاسم</th><th>الهاتف</th><th>الرصيد</th><th class="c">الحالة</th><th class="c">إجراءات</th></tr></thead><tbody>' +
     (rows || '<tr><td colspan="5"><div class="empty">مفيش حسابات في القسم ده</div></td></tr>') + '</tbody></table></div>' +
     '<div class="pf"><span class="mini">الرصيد الموجب = على العميل. السالب = ليه عندك.</span></div></div></div></div>';
 
@@ -38,7 +38,7 @@ Screens.accounts = function () {
         modal({
           title: 'كشف حساب — ' + a.name, width: 560,
           body: '<div class="tot-row net"><span>الرصيد الحالي</span><span class="num v">' + fmt(a.balance) + '</span></div>' +
-            (invs.length ? '<table style="margin-top:8px"><thead><tr><th>فاتورة</th><th>التاريخ</th><th>الإجمالي</th></tr></thead><tbody>' +
+            (invs.length ? '<table class="grid">' + cols([80,110,100]) + ' style="margin-top:8px"><thead><tr><th>فاتورة</th><th>التاريخ</th><th>الإجمالي</th></tr></thead><tbody>' +
               invs.map(i => '<tr><td class="num">' + i.no + '</td><td class="num mini">' + dstr(i.date) + '</td><td class="num">' + fmt(i.total) + '</td></tr>').join('') + '</tbody></table>' : '<div class="empty">مفيش حركات</div>')
         });
       });
