@@ -15,11 +15,24 @@ document.addEventListener('keydown', e => {
     e.preventDefault();
     const sub = S.ui.cart.reduce((a, l) => a + l.price * l.qty, 0);
     modal({
-      title: 'خصم على الفاتورة', width: 380,
-      body: '<div class="field"><label>الخصم (جنيه)</label><input id="dsc" class="num" value="' + (S.ui.discount || 0) + '" style="text-align:center;font-size:16px"></div>' +
+      title: 'خصم على الفاتورة', width: 400,
+      body: '<div class="field"><label>الخصم بالنسبة المئوية %</label><input id="dsc" class="num" value="' + (S.ui.discountPct || 0) + '" style="text-align:center;font-size:18px"></div>' +
+        '<div class="tot-row" style="margin-top:8px"><span>قيمة الخصم</span><b class="num" id="dscval">0.00</b></div>' +
+        '<div class="tot-row"><span>الصافي بعد الخصم</span><b class="num" id="dscnet">' + fmt(sub) + '</b></div>' +
         '<div class="mini">إجمالي الفاتورة ' + fmt(sub) + ' ج.م</div>',
-      footer: '<button class="btn primary" data-ok>تطبيق</button><button class="btn" data-close>إلغاء</button>',
-      onMount(m, close) { setTimeout(() => $('#dsc', m).select(), 40); $('[data-ok]', m).onclick = () => { S.ui.discount = Math.max(0, Math.min(sub, num($('#dsc', m).value))); close(); render(); }; }
+      footer: '<button class="btn primary" data-ok>تطبيق</button><button class="btn" data-clr>مسح الخصم</button><button class="btn" data-close>إلغاء</button>',
+      onMount(m, close) {
+        const inp = $('#dsc', m);
+        const upd = () => {
+          const p2 = Math.max(0, Math.min(100, num(inp.value)));
+          const amt = Math.round(sub * p2) / 100;
+          $('#dscval', m).textContent = fmt(amt) + ' ج.م';
+          $('#dscnet', m).textContent = fmt(sub - amt) + ' ج.م';
+        };
+        inp.oninput = upd; upd(); setTimeout(() => { inp.focus(); inp.select(); }, 40);
+        $('[data-ok]', m).onclick = () => { S.ui.discountPct = Math.max(0, Math.min(100, num(inp.value))); close(); render(); };
+        $('[data-clr]', m).onclick = () => { S.ui.discountPct = 0; close(); render(); };
+      }
     });
     return;
   }
