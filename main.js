@@ -64,6 +64,52 @@ app.whenReady().then(async () => {
       return true;
     } catch (e) { return false; }
   });
+  ipcMain.handle('report:pdf', async (_e, payload) => {
+    try {
+      const html = (payload && payload.html) || '';
+      const day = new Date().toISOString().slice(0, 10);
+      const name = (payload && payload.name) || ('HM-Fly-report-' + day + '.pdf');
+      let target = payload && payload.path ? payload.path : null;
+      if (!target && payload && payload.selftest) target = path.join(app.getPath('temp'), 'hmfly-daily-selftest.pdf');
+      if (!target) {
+        const r = await dialog.showSaveDialog(win, {
+          title: 'حفظ تقرير اليوم — PDF',
+          defaultPath: path.join(app.getPath('desktop'), name),
+          filters: [{ name: 'PDF', extensions: ['pdf'] }]
+        });
+        if (r.canceled || !r.filePath) return { ok: false, canceled: true };
+        target = r.filePath;
+      }
+      const css = "body{font-family:'Tahoma','Segoe UI',Arial,sans-serif;direction:rtl;color:#1b1b1b;font-size:11.5px;margin:0}" +
+        ".head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2.5px solid #c9a227;padding-bottom:8px;margin-bottom:10px}" +
+        ".ph-name{font-size:18px;font-weight:700;color:#6d1b33}.small{color:#666;font-size:10.5px}" +
+        ".kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}" +
+        ".kpi{border:1px solid #e0d6b8;border-radius:6px;padding:6px 8px;background:#fdfaf0}" +
+        ".kpi .l{font-size:10px;color:#7a6a4a}.kpi .v{font-size:14px;font-weight:700}" +
+        "h2{font-size:12.5px;margin:12px 0 4px;padding:4px 8px;background:#f3e9cf;border-right:3px solid #c9a227;border-radius:3px}" +
+        "table{width:100%;border-collapse:collapse;font-size:10.5px}" +
+        "th{background:#efe6cd;text-align:right;padding:4px 6px;border:1px solid #ddd0aa}" +
+        "td{padding:3px 6px;border:1px solid #e6ddc6}.foot{margin-top:14px;border-top:1px solid #ddd0aa;padding-top:6px;color:#888;font-size:9.5px}" +
+        "@page{size:A4;margin:10mm}";
+      const doc = '<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><style>' + css + '</style></head><body>' + html + '</body></html>';
+      const w = new BrowserWindow({ show: false, width: 900, height: 1200, webPreferences: { nodeIntegration: false, contextIsolation: true } });
+      await w.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(doc));
+      await new Promise(r => setTimeout(r, 700));
+      const pdf = await w.webContents.printToPDF({ printBackground: true, pageSize: 'A4', margins: { marginType: 'custom', top: 0.4, bottom: 0.4, left: 0.35, right: 0.35 } });
+      try { w.destroy(); } catch (e) {}
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, pdf);
+      const bytes = fs.statSync(target).size;
+      const magic = fs.readFileSync(target).slice(0, 4).toString('latin1');
+      if (!(payload && (payload.path || payload.selftest))) shell.openPath(target);
+      return { ok: true, path: target, bytes: bytes, magic: magic };
+    } catch (e) { return { ok: false, error: String(e && e.message) }; }
+  });
+  ipcMain.handle('report:whatsapp', async (_e, payload) => {
+    const text = (payload && payload.text) || '';
+    try { await shell.openExternal('https://wa.me/?text=' + encodeURIComponent(text)); return { ok: true, via: 'wa.me' }; }
+    catch (e) { return { ok: false, error: String(e && e.message) }; }
+  });
   ipcMain.on('app:quit', () => app.quit());
 
   createWindow();
@@ -214,6 +260,22 @@ const TEST_SCRIPT = `
     setTheme('wine');
     await new Promise(r => setTimeout(r, 60));
     ok('theme back to wine', !document.body.classList.contains('theme-mint') && !document.body.classList.contains('theme-dark') && themeId() === 'wine', 'class=' + document.body.className);
+
+    // daily report: data, HTML, WhatsApp text, real PDF through the main process
+    const drep = dailyReportData();
+    ok('daily report data', typeof drep.salesTotal === 'number' && drep.invoices >= 1 && !!drep.pharmacy.name, 'sales=' + drep.salesTotal + ' inv=' + drep.invoices + ' shifts=' + drep.shifts.length + ' shorts=' + drep.shortages.length);
+    const rhtml = dailyReportHtml(drep);
+    ok('daily report html', rhtml.indexOf('تقرير يومي') >= 0 && rhtml.indexOf('الأكثر مبيعاً') >= 0 && rhtml.indexOf('الورديات') >= 0 && rhtml.indexOf('النواقص') >= 0 && rhtml.indexOf(drep.pharmacy.name) >= 0, 'len=' + rhtml.length);
+    const wtext = dailySummaryText(drep, 'C:/HM-Fly/report.pdf');
+    ok('whatsapp summary text', wtext.indexOf('المبيعات') >= 0 && wtext.indexOf('report.pdf') >= 0, 'len=' + wtext.length);
+    let pdfRes = { ok: false };
+    try {
+      if (window.hmfly && window.hmfly.saveReportPdf) pdfRes = await window.hmfly.saveReportPdf(dailyReportHtml(dailyReportData()), 'selftest-daily.pdf', { selftest: true });
+    } catch (e) { pdfRes = { ok: false, error: String(e && e.message) }; }
+    ok('daily report PDF saved', !!pdfRes.ok && pdfRes.bytes > 5000 && pdfRes.magic === '%PDF', JSON.stringify(pdfRes).slice(0, 200));
+    S.ui.screen = 'reports'; render();
+    await new Promise(r => setTimeout(r, 180));
+    ok('daily report buttons on reports screen', !!document.querySelector('[data-daypdf]') && !!document.querySelector('[data-daywa]'), 'pdf=' + !!document.querySelector('[data-daypdf]') + ' wa=' + !!document.querySelector('[data-daywa]'));
 
     // settings save
     S.ui.setTab = 'pharm'; go('settings');
