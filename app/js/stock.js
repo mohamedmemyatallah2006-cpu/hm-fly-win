@@ -39,7 +39,7 @@ Screens.stock = function () {
     '<div class="field" style="width:130px"><label>العرض</label><select id="sview"><option>كل التشغيلات</option><option>قريب الانتهاء</option><option>منتهي</option></select></div>' +
     '<div class="field" style="width:120px"><label>الصلاحية</label><select id="sexp"><option>الكل</option><option>90 يوم</option><option>منتهي</option></select></div>' +
     '<button class="btn primary" data-addb>إضافة تشغيلة <kbd>F5</kbd></button></div></div>' +
-    '<div class="tbl-wrap"><table><thead><tr><th>الصنف</th><th>الشركة</th><th>التشغيلة</th><th>الصلاحية</th><th>المتبقي</th><th>سعر البيع</th><th class="c">الحالة</th><th class="c">—</th></tr></thead><tbody>' +
+    '<div class="tbl-wrap"><table class="grid">' + cols([0,102,74,80,64,69,100,70]) + '><thead><tr><th>الصنف</th><th>الشركة</th><th>التشغيلة</th><th>الصلاحية</th><th>المتبقي</th><th>سعر البيع</th><th class="c">الحالة</th><th class="c">—</th></tr></thead><tbody>' +
     (rows || '<tr><td colspan="8"><div class="empty">مفيش تشغيلات مطابقة</div></td></tr>') + '</tbody></table></div>' +
     '<div class="pf"><span class="mini">تشغيلات منتهية موقوفة من البيع تلقائياً</span><span class="mini" style="margin-right:auto">F7 تعديل الكمية · Ctrl+P طباعة تقرير الصلاحية</span></div></div></div>' +
     '<div class="col" style="width:330px;flex:0 0 330px"><div class="panel"><div class="ph">تنبيهات الصلاحية <span class="sub" style="margin-right:auto">آخر 90 يوم</span></div>' +
@@ -103,7 +103,7 @@ Screens.shortages = function () {
     '<td class="c"><span class="badge ' + (x.st.total === 0 ? 'red' : 'gold') + '">' + (x.st.total === 0 ? 'خلص' : 'ناقص') + '</span></td></tr>').join('');
   const html = '<div class="panel grow"><div class="ph">النواقص — أصناف وصلت للحد الأدنى أو خلصت <span class="badge red" style="margin-right:auto">' + rows.length + ' صنف</span>' +
     '<button class="btn sm primary" data-order style="margin-right:8px">طلبية شراء <kbd>F9</kbd></button></div>' +
-    '<div class="tbl-wrap"><table><thead><tr><th>الكود</th><th>الصنف</th><th>الشركة</th><th>الرصيد</th><th>الحد الأدنى</th><th>المطلوب</th><th>سعر الشراء</th><th class="c">الحالة</th></tr></thead><tbody>' +
+    '<div class="tbl-wrap"><table class="grid">' + cols([70,0,102,64,70,64,80,80]) + '><thead><tr><th>الكود</th><th>الصنف</th><th>الشركة</th><th>الرصيد</th><th>الحد الأدنى</th><th>المطلوب</th><th>سعر الشراء</th><th class="c">الحالة</th></tr></thead><tbody>' +
     (body || '<tr><td colspan="8"><div class="empty">مفيش نواقص — كل الأصناف فوق الحد الأدنى</div></td></tr>') + '</tbody></table></div>' +
     '<div class="pf"><span class="mini">الكمية المطلوبة = ضعف الحد الأدنى ناقص الرصيد</span><span class="mini" style="margin-right:auto">Alt+4 نواقص · F9 طلبية</span></div></div>';
   return {
@@ -141,7 +141,7 @@ Screens.po = function () {
     '<div class="mini" style="margin-top:4px">السداد: ' + (sup ? sup.term : 30) + ' يوم — ' + esc(sup ? sup.phone : '') + '</div></div></div></div>' +
     '<div class="col grow"><div class="panel grow"><div class="ph">أصناف الطلبية <span class="badge" style="margin-right:auto">' + lines.length + ' صنف</span>' +
     '<span class="sub">الكمية المطلوبة تتكتب على طول في الخانة — Enter ينزل للسطر اللي بعده</span></div>' +
-    '<div class="tbl-wrap"><table><thead><tr><th>الكود</th><th>الصنف</th><th>الشركة</th><th>الرصيد</th><th>الحد الأدنى</th><th class="c">المطلوب</th><th>سعر الشراء</th><th>الإجمالي</th><th class="c">—</th></tr></thead><tbody>' +
+    '<div class="tbl-wrap"><table class="grid">' + cols([70,0,102,64,70,70,80,80,55]) + '<thead><tr><th>الكود</th><th>الصنف</th><th>الشركة</th><th>الرصيد</th><th>الحد الأدنى</th><th class="c">المطلوب</th><th>سعر الشراء</th><th>الإجمالي</th><th class="c">—</th></tr></thead><tbody>' +
     (rows || '<tr><td colspan="9"><div class="empty">مفيش أصناف — دوّر وضيف</div></td></tr>') + '</tbody></table></div>' +
     '<div class="pf"><div style="display:flex;gap:8px;align-items:center;width:100%">' +
     '<button class="btn" data-cancel>إلغاء <kbd>Esc</kbd></button><button class="btn" data-printp>طباعة <kbd>Ctrl+P</kbd></button>' +
