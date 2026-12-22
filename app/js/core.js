@@ -144,7 +144,7 @@ async function licenseGate() {
   let entry = null;
   if (list.length) {
     entry = list.find(c => String(c.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '') === String(st.license.code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''));
-    if (!entry) { S.lic = { ok: false, code: st.license.code, msg: 'الكود غير مسجل في قائمة الأكواد' }; return false; }
+    if (!entry) { S.lic = { ok: false, code: st.license.code, msg: 'الكود لسه مش على الموقع — اضغط «تحديث الأكواد» لو الموزع لسه مديهولك' }; return false; }
     if (entry.status === 'stopped') { S.lic = { ok: false, code: st.license.code, msg: 'الاشتراك متوقف — كلم الموزع للتجديد' }; return false; }
     if (entry.expires) st.license.expires = entry.expires;
   }
