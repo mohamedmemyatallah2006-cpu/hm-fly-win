@@ -114,6 +114,8 @@ function showActivation() {
 async function bootApp() {
   S.data = await Store.read();
   if (!S.data || !S.data.items) { S.data = seedData(); Store.save(); }
+  if (!S.data.settings.ui) S.data.settings.ui = { theme: 'wine' };
+  applyTheme();
   if (!/[?&]nolic=1/.test(location.search)) await loadRemoteLicenses();
   const ok = await licenseGate();
   if (!ok) { showActivation(); return; }
