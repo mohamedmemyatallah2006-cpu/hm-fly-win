@@ -158,7 +158,7 @@ const TEST_SCRIPT = `
     ok('settings saved', S.data.settings.pharmacy.branch === 'كفر الشيخ');
 
     // every screen renders
-    const expect = { cashier: 'الفاتورة', items: 'الأصناف', stock: 'المخزون', shortages: 'النواقص', po: 'أصناف الطلبية', accounts: 'العملاء', reports: 'التقارير', settings: 'الإعدادات', shifts: 'الوردية', purchases: 'المشتريات' };
+    const expect = { cashier: 'الفاتورة', items: 'الأصناف', stock: 'المخزون', shortages: 'النواقص', po: 'أصناف الطلبية', accounts: 'العملاء', reports: 'التقارير', settings: 'الإعدادات', shifts: 'الوردية', purchases: 'المشتريات', orders: 'أصناف الفاتورة' };
     for (const k of Object.keys(expect)) {
       try {
         S.ui.screen = k; render();
