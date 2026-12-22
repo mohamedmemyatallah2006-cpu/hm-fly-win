@@ -47,13 +47,20 @@ app.whenReady().then(async () => {
     return true;
   });
   ipcMain.handle('app:version', () => app.getVersion());
-  ipcMain.handle('print:html', async (_e, html) => {
+  ipcMain.handle('print:html', async (_e, payload) => {
     try {
-      const w = new BrowserWindow({ show: false, width: 400, height: 700, webPreferences: { nodeIntegration: false, contextIsolation: true } });
-      const doc = '<!doctype html><html dir="rtl"><head><meta charset="utf-8"><style>body{font-family:Tahoma,Arial;font-size:12px;margin:0;padding:6px;width:72mm}h3{font-size:13px;margin:4px 0}</style></head><body>' + html + '</body></html>';
+      const html = typeof payload === 'string' ? payload : (payload && payload.html) || '';
+      const mode = (payload && payload.mode) || 'receipt';
+      const w = new BrowserWindow({ show: false, width: mode === 'a4' ? 900 : 400, height: 900, webPreferences: { nodeIntegration: false, contextIsolation: true } });
+      const css = mode === 'a4'
+        ? 'body{font-family:Tahoma,Arial;font-size:12px;margin:10mm;padding:0}h3{margin:4px 0}table{width:100%}'
+        : 'body{font-family:Tahoma,Arial;font-size:12px;margin:0;padding:6px;width:72mm}h3{font-size:13px;margin:4px 0}';
+      const doc = '<!doctype html><html dir="rtl"><head><meta charset="utf-8"><style>' + css + '</style></head><body>' + html + '</body></html>';
       await w.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(doc));
       await new Promise(r => setTimeout(r, 400));
-      w.webContents.print({ silent: false, printBackground: true }, () => { try { w.close(); } catch (e) {} });
+      const opts = { silent: false, printBackground: true };
+      if (mode === 'a4') { opts.pageSize = 'A4'; }
+      w.webContents.print(opts, () => { try { w.close(); } catch (e) {} });
       return true;
     } catch (e) { return false; }
   });
