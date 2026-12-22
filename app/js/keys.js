@@ -1,5 +1,5 @@
 /* ===== HM Fly — global keyboard shortcuts ===== */
-const NAVKEYS = { '1': 'cashier', '2': 'items', '3': 'stock', '4': 'shortages', '5': 'accounts', '6': 'reports', '7': 'settings', '8': 'orders' };
+const NAVKEYS = { '1': 'cashier', '2': 'items', '3': 'stock', '4': 'shortages', '5': 'accounts', '6': 'reports', '7': 'settings', '8': 'orders', '9': 'classes' };
 
 document.addEventListener('keydown', e => {
   if (!S.session.userId) return;
@@ -8,6 +8,7 @@ document.addEventListener('keydown', e => {
   const modalOpen = !!document.querySelector('.mask');
   if (e.altKey && NAVKEYS[e.key]) { e.preventDefault(); go(NAVKEYS[e.key]); return; }
   if (modalOpen) { if (e.key === 'Escape') { const m = document.querySelector('.mask'); if (m) m.remove(); } return; }
+  if (e.key === 'Escape' && S.ui.screen === 'classes' && S.ui.classSel) { e.preventDefault(); S.ui.classSel = ''; S.ui.classQuery = ''; render(); return; }
   if (e.key === 'F1') { e.preventDefault(); go('cashier'); return; }
   if (e.key === 'F5' && S.ui.screen === 'stock') { e.preventDefault(); batchDialog(); return; }
   if (e.key === 'F5' && S.ui.screen === 'items') { e.preventDefault(); newItem(); return; }
