@@ -205,8 +205,8 @@ function receiptDialog(inv) {
   });
 }
 
-function printHtml(inner) {
-  if (window.hmfly && window.hmfly.printHtml) { window.hmfly.printHtml(inner); return; }
+function printHtml(inner, mode) {
+  if (window.hmfly && window.hmfly.printHtml) { window.hmfly.printHtml(inner, mode || 'receipt'); return; }
   const w = window.open('', '_blank', 'width=380,height=640');
   if (!w) { toast('المتصفح منع نافذة الطباعة', 'bad'); return; }
   w.document.write('<html dir="rtl"><head><meta charset="utf-8"><style>body{font-family:Tahoma;font-size:12px;padding:8px;width:72mm}</style></head><body>' + inner + '</body></html>');
