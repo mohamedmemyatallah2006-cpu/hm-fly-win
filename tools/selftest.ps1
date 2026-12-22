@@ -29,21 +29,28 @@ if (Test-Path $res) {
 
 # ---- 2. installer silent install
 Log ("SETUP " + $setup.Name + " " + $setup.Length + " bytes")
-Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait
-$cands = @(
-  (Join-Path $env:LOCALAPPDATA 'Programs\hm-fly\HM Fly.exe'),
-  (Join-Path $env:LOCALAPPDATA 'Programs\HM Fly\HM Fly.exe')
-)
-$exe = $cands | Where-Object { Test-Path $_ } | Select-Object -First 1
+$inst = Start-Process -FilePath $setup.FullName -ArgumentList '/S' -PassThru -Wait
+Log ("INSTALLER_EXIT " + $inst.ExitCode)
+function Find-App {
+  $paths = @()
+  $roots = @((Join-Path $env:LOCALAPPDATA 'Programs'), $env:ProgramFiles, ${env:ProgramFiles(x86)})
+  foreach ($r in $roots) { if ($r -and (Test-Path $r)) { $paths += (Get-ChildItem $r -Recurse -Filter 'HM Fly.exe' -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName) } }
+  return ($paths | Select-Object -First 1)
+}
+$exe = $null
+for ($i = 0; $i -lt 12 -and -not $exe; $i++) { Start-Sleep -Seconds 3; $exe = Find-App }
 if (-not $exe) {
-  $found = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Programs') -Recurse -Filter 'HM Fly.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
-  if ($found) { $exe = $found.FullName }
+  Log 'RETRY_INSTALL (no exe after first attempt)'
+  Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait
+  Start-Sleep -Seconds 8
+  $exe = Find-App
 }
 Log ("INSTALLED_EXE " + $exe)
 $desk = @((Join-Path $env:USERPROFILE 'Desktop\HM Fly.lnk'), (Join-Path $env:PUBLIC 'Desktop\HM Fly.lnk')) | Where-Object { Test-Path $_ } | Select-Object -First 1
 $menu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\HM Fly.lnk'
 Log ("DESKTOP_SHORTCUT " + [bool]$desk)
 Log ("STARTMENU_SHORTCUT " + (Test-Path $menu))
+if (Test-Path (Join-Path $env:LOCALAPPDATA 'Programs')) { Log ("PROGRAMS_DIRS " + ((Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Programs') -Directory | Select-Object -ExpandProperty Name) -join ', ')) }
 
 # ---- 3. launch the installed app
 if ($exe) {
