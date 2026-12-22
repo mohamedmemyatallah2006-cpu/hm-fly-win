@@ -1,4 +1,4 @@
-/* ===== HM Fly — الطلبيات: فاتورة شراء من المورد ===== */
+/* ===== HM Fly — الطلبيات: فاتورة الشراء من المورد ===== */
 Screens.orders = function () {
   if (!S.ui.ord) S.ui.ord = { supplierId: (S.data.suppliers[0] || {}).id, no: S.data.meta.counter.purchase, date: ymd(new Date()), lines: [], extra: 0, discPct: 0, note: '' };
   const o = S.ui.ord;
@@ -107,7 +107,7 @@ Screens.orders = function () {
       };
       $('[data-olast]').onclick = () => { const p = (S.data.purchases || [])[0]; if (!p) { toast('مفيش طلبية سابقة', 'bad'); return; } o.lines = p.lines.map(l => ({ itemId: l.itemId, name: l.name, qty: l.qty, salePrice: (DB.item(l.itemId) || {}).price || 0, tax: 0, d1: 0, d2: 0, cost: l.cost, expiry: ymd(new Date(Date.now() + 365 * 86400000)), bonus: 0 })); render(); toast('اتنسخت آخر طلبية', 'ok'); };
       $('[data-ocancel]').onclick = () => { S.ui.ord = null; render(); };
-      $('[data-oprint]').onclick = () => printHtml('<h3>فاتورة شراء ' + o.no + '</h3><div>' + esc((S.data.suppliers.find(s => s.id === o.supplierId) || {}).name || '') + ' — ' + o.date + '</div>' + o.lines.map(l => '<div>' + esc(l.name) + ' — ' + l.qty + ' × ' + fmt(l.cost) + '</div>').join('') + '<div><b>الإجمالي: ' + fmt(net) + '</b></div>');
+      $('[data-oprint]').onclick = () => printHtml('<h3>فاتورة الشراء ' + o.no + '</h3><div>' + esc((S.data.suppliers.find(s => s.id === o.supplierId) || {}).name || '') + ' — ' + o.date + '</div>' + o.lines.map(l => '<div>' + esc(l.name) + ' — ' + l.qty + ' × ' + fmt(l.cost) + '</div>').join('') + '<div><b>الإجمالي: ' + fmt(net) + '</b></div>');
       $('[data-osave]').onclick = () => saveOrder(false);
       $('[data-orecv]').onclick = () => saveOrder(true);
     }
