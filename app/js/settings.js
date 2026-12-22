@@ -67,11 +67,16 @@ Screens.settings = function () {
         .map(r => '<tr><td><kbd style="background:#efe0ba;border:1px solid #d9c79b;border-radius:3px;padding:1px 5px">' + r[0] + '</kbd></td><td>' + r[1] + '</td><td class="mini">' + r[2] + '</td></tr>').join('') +
       '</tbody></table></div></div>';
   } else if (tab === 'theme') {
-    body = '<div class="panel"><div class="ph">المظهر</div><div class="pb" style="padding:10px"><div class="mini">المظهر الحالي: نبيتي وذهبي (HM Fly).</div>' +
-      '<div style="display:flex;gap:10px;margin-top:10px"><div style="width:90px;height:60px;border-radius:6px;background:linear-gradient(180deg,#7a2039,#5f1529)"></div>' +
-      '<div style="width:90px;height:60px;border-radius:6px;background:linear-gradient(180deg,#e9cd82,#c9a227)"></div>' +
-      '<div style="width:90px;height:60px;border-radius:6px;background:#f8f2e2;border:1px solid #e2d0a4"></div></div>' +
-      '<div class="mini" style="margin-top:10px">ألوان تانية (أخضر / أزرق) هتتضاف في تحديث جاي.</div></div></div>';
+    const cur = themeId();
+    body = '<div class="panel"><div class="ph">المظهر</div><div class="pb" style="padding:12px">' +
+      '<div class="mini">اختار مظهر البرنامج — الألوان بتتطبق على كل الشاشات وبتتحفظ مع الإعدادات.</div>' +
+      '<div class="theme-grid">' + THEMES.map(t =>
+        '<div class="theme-card ' + (cur === t.id ? 'on' : '') + '" data-theme="' + t.id + '">' +
+        '<div class="tn">' + esc(t.name) + (cur === t.id ? ' ✓' : '') + '</div>' +
+        '<div class="sw">' + t.sw.map(c => '<i style="background:' + c + '"></i>').join('') + '</div>' +
+        '<div class="td">' + esc(t.desc) + '</div></div>').join('') + '</div>' +
+      '<div class="mini" style="margin-top:12px">المظهر الحالي: <b>' + esc((THEMES.find(t => t.id === cur) || THEMES[0]).name) + '</b></div>' +
+      '</div></div>';
   } else {
     body = '<div class="panel"><div class="ph">حول البرنامج</div><div class="pb" style="padding:12px;font-size:12.5px;line-height:2">' +
       '<div><b>HM Fly</b> — برنامج إدارة الصيدليات</div><div>الإصدار ' + APP_VERSION + '</div>' +
@@ -88,6 +93,7 @@ Screens.settings = function () {
     shortcuts: [['Ctrl+S', 'حفظ'], ['Ctrl+P', 'تجربة طباعة'], ['Tab', 'الحقل التالي'], ['Alt+1', 'البيع']],
     after() {
       $$('[data-stab]').forEach(b => b.onclick = () => { S.ui.setTab = b.dataset.stab; render(); });
+      $$('[data-theme]').forEach(c => c.onclick = () => { setTheme(c.dataset.theme); render(); toast('اتغير المظهر', 'ok'); });
       const sp = $('[data-save-pharm]');
       if (sp) sp.onclick = () => {
         Object.assign(st.pharmacy, { name: $('#s-name').value.trim(), branch: $('#s-branch').value.trim(), phone: $('#s-phone').value.trim(), crn: $('#s-crn').value.trim(), address: $('#s-address').value.trim(), taxId: $('#s-tax').value.trim() });
