@@ -1,0 +1,10 @@
+const { contextBridge, ipcRenderer } = require('electron');
+contextBridge.exposeInMainWorld('hmfly', {
+  readData: () => ipcRenderer.invoke('data:read'),
+  writeData: (json) => ipcRenderer.invoke('data:write', json),
+  exportData: (json) => ipcRenderer.invoke('data:export', json),
+  dataPath: null,
+  quit: () => ipcRenderer.send('app:quit'),
+  version: () => ipcRenderer.invoke('app:version'),
+  printHtml: (html) => ipcRenderer.invoke('print:html', html)
+});
