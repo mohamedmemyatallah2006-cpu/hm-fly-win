@@ -20,6 +20,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit
 .topbar{height:50px;background:linear-gradient(180deg,#7a2039,#5f1529);display:flex;align-items:center;
   gap:6px;padding:0 10px;color:#f6e6c8;border-bottom:2px solid var(--gold-d);position:relative;z-index:20}
 .brand{display:flex;align-items:center;gap:8px;margin-left:10px;order:0}
+.brand img.logo{object-fit:cover}
 .brand .logo{width:34px;height:34px;border-radius:6px;background:linear-gradient(160deg,#f0d98c,#c9a227);
   color:#4a2c0c;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:13px;letter-spacing:.5px}
 .brand .bname{font-weight:700;font-size:16px;line-height:1.1;color:#fbeecb}
