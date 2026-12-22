@@ -98,7 +98,7 @@ function encodeNum(v, len) {
   return out;
 }
 function decodeStr(s) { let v = 0; for (const ch of s) { const i = ALPHA.indexOf(ch); if (i < 0) return null; v = v * 32 + i; } return v; }
-const dayNum = (dateStr) => Math.floor((new Date(dateStr + 'T00:00:00').getTime() - DAY0) / 86400000);
+const dayNum = (dateStr) => { const p = String(dateStr).slice(0, 10).split('-').map(Number); return Math.floor((Date.UTC(p[0], p[1] - 1, p[2]) - DAY0) / 86400000); };
 
 async function makeCode(shop, expiresISO) {
   const sh = await shopHash(shop);
@@ -210,7 +210,7 @@ function topbar() {
   const u = DB.user(S.session.userId), sh = DB.shift();
   const st = S.data.settings;
   return '<div class="topbar">' +
-    '<div class="brand"><img class="logo" src="icon.png" alt="HM Fly"><div><div class="bname">HM Fly</div><div class="bsub">برنامج إدارة الصيدليات</div></div></div>' +
+    '<div class="brand"><img class="logo" src="' + LOGO_SRC + '" alt="HM Fly"><div><div class="bname">HM Fly</div><div class="bsub">برنامج إدارة الصيدليات</div></div></div>' +
     '<div class="nav">' + NAV.map(n => '<button data-nav="' + n.id + '" class="' + (S.ui.screen === n.id ? 'on' : '') + '">' + n.label + ' <span class="k">' + n.k + '</span></button>').join('') + '</div>' +
     '<div class="topinfo">' +
     '<span class="ph">' + esc(st.pharmacy.name) + (st.pharmacy.branch ? ' — ' + esc(st.pharmacy.branch) : '') + '</span>' +
