@@ -145,7 +145,7 @@ Screens.po = function () {
     (rows || '<tr><td colspan="9"><div class="empty">مفيش أصناف — دوّر وضيف</div></td></tr>') + '</tbody></table></div>' +
     '<div class="pf"><div style="display:flex;gap:8px;align-items:center;width:100%">' +
     '<button class="btn" data-cancel>إلغاء <kbd>Esc</kbd></button><button class="btn" data-printp>طباعة <kbd>Ctrl+P</kbd></button>' +
-    '<button class="btn gold" data-topurchase>فاتورة شراء <kbd>F4</kbd></button>' +
+    '<button class="btn gold" data-topurchase>فاتورة الشراء <kbd>F4</kbd></button>' +
     '<button class="btn primary" data-savepo>حفظ الطلبية <kbd>Ctrl+S</kbd></button>' +
     '<div style="margin-right:auto;display:flex;gap:16px;align-items:center;font-size:12px">' +
     '<span>أصناف <b class="num">' + lines.length + '</b></span><span>قطعة <b class="num">' + totalQty + '</b></span>' +
