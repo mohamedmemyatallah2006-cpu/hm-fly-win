@@ -35,7 +35,7 @@ function loginHtml() {
     '<button class="btn primary" style="flex:1;justify-content:center" data-login>دخول <kbd>Enter</kbd></button></div>' +
     '<div style="display:flex;justify-content:space-between;margin-top:8px;font-size:10.5px;color:var(--muted)">' +
     '<span>نسيت كلمة المرور؟ المدير</span><span>' + (sh ? 'الوردية: مفتوحة من ' + tstr(sh.openedAt) + ' ص' : 'مفيش وردية مفتوحة — الكاشير يفتح وردية') + '</span></div>' +
-    (firstRun ? '<div class="mini" style="margin-top:6px;background:#f7ecc9;border:1px solid #e2cf9c;border-radius:4px;padding:4px 8px">أول تشغيل: كلمة مرور المدير 1234 والكاشير 1111 والصيدلي 2222 — غيّرها من الإعدادات.</div>' : '') +
+
     '<div class="login-foot"><span>الإصدار ' + APP_VERSION + '</span><span class="num">' + esc(st.license.code || '—') + '</span>' +
     '<span>الترخيص صالح حتى <b class="num">' + (st.license.expires ? dstr(st.license.expires) : '—') + '</b></span></div>' +
     '</div></div></div>';
@@ -64,18 +64,42 @@ function showLogin() {
   document.onkeydown = e => { if (e.key === 'Escape') $('[data-exit]').click(); };
 }
 
+function applyActivation(o) {
+  const st = S.data.settings;
+  st.license.code = String(o.code || '').toUpperCase().trim();
+  st.license.expires = o.expires || '';
+  st.license.owner = o.ownerName || '';
+  st.license.device = (o.shop || '') + ' — كاشير 1';
+  st.pharmacy.name = o.shop || '';
+  st.pharmacy.branch = o.branch || '';
+  st.pharmacy.phone = o.phone || '';
+  st.pharmacy.address = o.address || '';
+  S.data.users = [{
+    id: 'u-1', name: o.ownerName || 'صاحب الصيدلية', role: 'مدير', pin: String(o.pin || ''),
+    can: { reports: 1, settings: 1, price: 1, discount: 1, delete: 1, accounts: 1 }
+  }];
+  S.data.meta.pinChanged = true;
+  Store.save();
+  return true;
+}
+
 function showActivation() {
   const st = S.data.settings;
   document.body.innerHTML = '<div id="toasts"></div><div class="login-wrap">' +
     '<div class="login-top"><div class="num">' + dstr(new Date()) + '</div><div><b>HM Fly</b> — تفعيل البرنامج</div></div>' +
-    '<div class="login-card" style="grid-template-columns:1fr;width:560px"><div class="login-main">' +
+    '<div class="login-card" style="grid-template-columns:1fr;width:620px"><div class="login-main">' +
     '<div style="font-size:17px;font-weight:700;color:var(--wine);margin-bottom:4px">تفعيل HM Fly</div>' +
     '<div class="mini" style="margin-bottom:10px">البرنامج محتاج كود اشتراك للصيدلية دي. الكود بيجي من الموزع بعد الدفع، وبيتجدد كل سنة.</div>' +
     '<div class="lock-note" style="margin-bottom:10px">' + esc(S.lic.msg || 'البرنامج غير مفعّل') + '</div>' +
-    '<div class="field" style="margin-bottom:8px"><label>كود الاشتراك</label><input id="code" placeholder="HMFLY-XXXX-XXXX-XXXX" class="num" style="text-align:left" value="' + esc(st.license.code || '') + '"></div>' +
-    '<div class="field" style="margin-bottom:10px"><label>اسم الصيدلية (زي ما هو في الكود)</label><input id="shop" value="' + esc(st.pharmacy.name) + '"></div>' +
+    '<div class="grid2"><div class="field"><label>كود الاشتراك</label><input id="code" placeholder="HMFLY-XXXX-XXXX-XXXX" class="num" style="text-align:left" value="' + esc(st.license.code || '') + '"></div>' +
+    '<div class="field"><label>اسم الصيدلية (زي ما هو في الكود)</label><input id="shop" value="' + esc(st.pharmacy.name) + '"></div></div>' +
+    '<div class="grid3" style="margin-top:6px"><div class="field"><label>اسم الفرع (اختياري)</label><input id="branch" value="' + esc(st.pharmacy.branch || '') + '" placeholder="مثال: فرع المدينة"></div>' +
+    '<div class="field"><label>تليفون الصيدلية (اختياري)</label><input id="phone" class="num" value="' + esc(st.pharmacy.phone || '') + '" placeholder="01xxxxxxxxx"></div>' +
+    '<div class="field"><label>العنوان (اختياري)</label><input id="address" value="' + esc(st.pharmacy.address || '') + '" placeholder="الشارع — العلامة المميزة"></div></div>' +
+    '<div class="grid2" style="margin-top:6px"><div class="field"><label>اسم صاحب الصيدلية (مدير البرنامج)</label><input id="owner" value="" placeholder="الاسم اللي هيظهر في البرنامج"></div>' +
+    '<div class="field"><label>كلمة المرور اللي تختارها</label><input id="ownerpin" type="password" class="num" value="" placeholder="4 أرقام على الأقل"></div></div>' +
     '<div class="hint-err" id="aerr"></div>' +
-    '<div style="display:flex;gap:8px;margin-top:6px"><button class="btn primary" style="flex:1;justify-content:center" data-act>تفعيل</button>' +
+    '<div style="display:flex;gap:8px;margin-top:6px"><button class="btn primary" style="flex:1;justify-content:center" data-act>تفعيل وبدء التشغيل</button>' +
     '<button class="btn" data-refresh>تحديث الأكواد</button>' +
     '<button class="btn" data-exit>خروج</button></div>' +
     '<div class="mini" id="arefresh" style="margin-top:6px">لو الموزع لسه مديك الكود، اضغط «تحديث الأكواد» عشان البرنامج يقرا القائمة الجديدة من الموقع.</div>' +
@@ -93,15 +117,18 @@ function showActivation() {
   };
   const act = async () => {
     const code = $('#code').value.trim(), shop = $('#shop').value.trim();
+    const branch = ($('#branch') || {}).value || '', phone = ($('#phone') || {}).value || '', address = ($('#address') || {}).value || '';
+    const ownerName = ($('#owner') || {}).value.trim(), pin = ($('#ownerpin') || {}).value.trim();
+    const fail = m => { $('#aerr').textContent = m; return false; };
+    if (!shop) return fail('اكتب اسم الصيدلية زي ما هو في الكود');
+    if (!ownerName) return fail('اكتب اسم صاحب الصيدلية');
+    if (pin.length < 4) return fail('كلمة المرور 4 أرقام على الأقل');
     const chk = await checkCode(code, shop);
-    if (!chk.ok) { $('#aerr').textContent = chk.msg; return; }
-    S.data.settings.license.code = code.toUpperCase();
-    S.data.settings.license.expires = chk.expires;
-    S.data.settings.pharmacy.name = shop;
-    Store.save();
+    if (!chk.ok) return fail(chk.msg);
+    applyActivation({ code, expires: chk.expires, shop, branch, phone, address, ownerName, pin });
     await refresh(true);
     const ok = await licenseGate();
-    if (ok) { toast('تم تفعيل البرنامج حتى ' + dstr(chk.expires), 'ok'); showLogin(); }
+    if (ok) { toast('تم تفعيل البرنامج حتى ' + dstr(chk.expires), 'ok'); loginState = { userId: 'u-1', err: '' }; showLogin(); }
     else { $('#aerr').textContent = S.lic.msg; }
   };
   $('[data-act]').onclick = act;
@@ -112,8 +139,9 @@ function showActivation() {
 }
 
 async function bootApp() {
+  const demoMode = /[?&]demo=1/.test(location.search);
   S.data = await Store.read();
-  if (!S.data || !S.data.items) { S.data = seedData(); Store.save(); }
+  if (!S.data || !Array.isArray(S.data.items)) { S.data = demoMode ? seedData() : emptyData(); Store.save(); }
   if (!S.data.settings.ui) S.data.settings.ui = { theme: 'wine' };
   applyTheme();
   if (!/[?&]nolic=1/.test(location.search)) await loadRemoteLicenses();
