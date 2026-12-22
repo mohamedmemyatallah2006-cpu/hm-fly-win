@@ -12,18 +12,19 @@ function createWindow() {
   win = new BrowserWindow({
     width: 1366, height: 768, minWidth: 1280, minHeight: 700,
     backgroundColor: '#f8f2e2', title: 'HM Fly',
-    icon: path.join(__dirname, 'build', 'icon.png'),
-    autoHideMenuBar: true, show: false,
+    icon: path.join(__dirname, 'build', 'icon.ico'),
+    autoHideMenuBar: true, show: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, spellcheck: false }
   });
   Menu.setApplicationMenu(null);
   win.setMenuBarVisibility(false);
   win.loadFile(path.join(__dirname, 'app', 'index.html'));
-  win.once('ready-to-show', () => { win.maximize(); win.show(); });
+  win.once('ready-to-show', () => { win.maximize(); win.show(); win.focus(); win.webContents.focus(); });
+  win.on('focus', () => { try { win.webContents.focus(); } catch (e) {} });
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
 }
 
-app.commandLine.appendSwitch('disable-gpu');
+app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 app.whenReady().then(async () => {
   ipcMain.handle('data:read', async () => {
     try { const p = dataFile(); if (!fs.existsSync(p)) return null; return JSON.parse(fs.readFileSync(p, 'utf8')); }
