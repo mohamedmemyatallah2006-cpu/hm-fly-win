@@ -201,6 +201,20 @@ const TEST_SCRIPT = `
     }
     const rmask2 = document.querySelector('.mask'); if (rmask2) rmask2.remove();
 
+    // themes (settings > المظهر): three themes, applied instantly
+    setTheme('mint');
+    await new Promise(r => setTimeout(r, 60));
+    ok('mint theme applies', document.body.classList.contains('theme-mint') && themeId() === 'mint', 'class=' + document.body.className);
+    setTheme('dark');
+    await new Promise(r => setTimeout(r, 60));
+    ok('dark theme applies', document.body.classList.contains('theme-dark') && !document.body.classList.contains('theme-mint') && themeId() === 'dark', 'class=' + document.body.className);
+    S.ui.screen = 'settings'; S.ui.setTab = 'theme'; render();
+    await new Promise(r => setTimeout(r, 120));
+    ok('theme picker shows three options', document.querySelectorAll('[data-theme]').length === 3, 'cards=' + document.querySelectorAll('[data-theme]').length);
+    setTheme('wine');
+    await new Promise(r => setTimeout(r, 60));
+    ok('theme back to wine', !document.body.classList.contains('theme-mint') && !document.body.classList.contains('theme-dark') && themeId() === 'wine', 'class=' + document.body.className);
+
     // settings save
     S.ui.setTab = 'pharm'; go('settings');
     await new Promise(r => setTimeout(r, 120));
