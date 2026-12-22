@@ -1,5 +1,5 @@
 /* ===== HM Fly — global keyboard shortcuts ===== */
-const NAVKEYS = { '1': 'cashier', '2': 'items', '3': 'stock', '4': 'shortages', '5': 'accounts', '6': 'reports', '7': 'settings' };
+const NAVKEYS = { '1': 'cashier', '2': 'items', '3': 'stock', '4': 'shortages', '5': 'accounts', '6': 'reports', '7': 'settings', '8': 'orders' };
 
 document.addEventListener('keydown', e => {
   if (!S.session.userId) return;
