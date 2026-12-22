@@ -157,6 +157,50 @@ const TEST_SCRIPT = `
     savePO();
     ok('purchase order saved', (S.data.purchases || []).length === 1, 'total=' + (S.data.purchases[0] || {}).total);
 
+    // ---- orders: per-supplier catalogue / A4 print / bonus on receive / supplier return
+    const supA = S.data.suppliers[0], supB = S.data.suppliers[1];
+    ok('supplier catalogues exist', (supA.items || []).length > 0 && (supB.items || []).length > 0 && supA.items.join() !== supB.items.join(), 'A=' + (supA.items || []).length + ' B=' + (supB.items || []).length);
+    S.ui.ord = null; S.ui.ordQuery = ''; go('orders');
+    await new Promise(r => setTimeout(r, 200));
+    const shownA = document.querySelectorAll('[data-oitem]').length;
+    ok('orders panel lists only supplier A items', shownA === supA.items.length, 'shown=' + shownA + ' cat=' + supA.items.length);
+    S.ui.ord.supplierId = supB.id; render();
+    await new Promise(r => setTimeout(r, 200));
+    const shownB = document.querySelectorAll('[data-oitem]').length;
+    ok('switching supplier changes item list', shownB === supB.items.length && shownB !== shownA, 'B=' + shownB + ' A=' + shownA);
+
+    let printed = null; const origPrint = window.printHtml;
+    window.printHtml = (h, m) => { printed = { html: h, mode: m }; };
+    S.ui.ord = { supplierId: supA.id, no: 9001, date: ymd(new Date()), lines: [{ itemId: supA.items[0], name: DB.item(supA.items[0]).name, qty: 2, salePrice: 100, tax: 0, d1: 0, d2: 0, cost: 50, expiry: '2028-01-31', bonus: 1 }], extra: 0, discPct: 5, note: '' };
+    go('orders'); await new Promise(r => setTimeout(r, 200));
+    document.querySelector('[data-oprint]').click();
+    await new Promise(r => setTimeout(r, 200));
+    ok('A4 supplier invoice print', !!printed && printed.mode === 'a4' && printed.html.indexOf('فاتورة الشراء') >= 0 && printed.html.indexOf('A4') >= 0, printed ? 'mode=' + printed.mode + ' len=' + printed.html.length : 'no print');
+    window.printHtml = origPrint;
+
+    const bItem = DB.item(supA.items[0]);
+    const stBeforeBonus = DB.stock(bItem.id);
+    S.ui.ord = { supplierId: supA.id, no: 9002, date: ymd(new Date()), lines: [{ itemId: bItem.id, name: bItem.name, qty: 3, salePrice: bItem.price, tax: 0, d1: 0, d2: 0, cost: bItem.cost, expiry: '2028-06-30', bonus: 2 }], extra: 0, discPct: 0, note: '' };
+    saveOrder(true);
+    await new Promise(r => setTimeout(r, 200));
+    ok('bonus adds to stock on receive', DB.stock(bItem.id) === stBeforeBonus + 5, stBeforeBonus + ' -> ' + DB.stock(bItem.id) + ' (qty3+bonus2)');
+
+    const rItem = DB.item(supA.items[0]);
+    const beforeRet = DB.stock(rItem.id);
+    const retsBefore = (S.data.supplierReturns || []).length;
+    S.ui.ord = null; go('orders'); await new Promise(r => setTimeout(r, 200));
+    document.querySelector('[data-oreturn]').click();
+    await new Promise(r => setTimeout(r, 250));
+    const rmask = document.querySelector('.mask');
+    ok('supplier return dialog opens', !!rmask && !!document.getElementById('ritem'), rmask ? 'ok' : 'no dialog');
+    if (rmask && document.getElementById('ritem')) {
+      document.getElementById('rqty').value = '2';
+      rmask.querySelector('[data-ok]').click();
+      await new Promise(r => setTimeout(r, 250));
+      ok('supplier return deducts stock + logs', (S.data.supplierReturns || []).length === retsBefore + 1 && DB.stock(rItem.id) === beforeRet - 2, beforeRet + ' -> ' + DB.stock(rItem.id) + ' recs=' + (S.data.supplierReturns || []).length);
+    }
+    const rmask2 = document.querySelector('.mask'); if (rmask2) rmask2.remove();
+
     // settings save
     S.ui.setTab = 'pharm'; go('settings');
     await new Promise(r => setTimeout(r, 120));
