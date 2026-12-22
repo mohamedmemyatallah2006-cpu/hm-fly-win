@@ -1,8 +1,51 @@
+/* ===== وضع العرض — تشغيل/إيقاف/استرجاع ===== */
+const DEMO_BK = 'hmfly.predemo.v1';
+function demoBackupExists() { try { return !!localStorage.getItem(DEMO_BK); } catch (e) { return false; } }
+function readDemoBackup() { try { const raw = localStorage.getItem(DEMO_BK); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } }
+
+function startDemoMode() {
+  const cur = S.data;
+  try { localStorage.setItem(DEMO_BK, JSON.stringify(cur)); } catch (e) {}
+  const d = demoData();
+  const mine = (cur.users || []).filter(u => !/^du-/.test(u.id)).map(u => Object.assign({}, u, { role: 'مدير', can: { reports: 1, settings: 1, price: 1, discount: 1, delete: 1, accounts: 1 } }));
+  d.users = mine.concat(d.users);
+  d.settings.license = Object.assign({}, cur.settings.license);
+  if (!S.session.userId || !d.users.some(u => u.id === S.session.userId)) S.session.userId = d.users[0].id;
+  S.session.shiftId = (d.shifts.find(s => s.status === 'open') || {}).id || null;
+  S.data = d;
+  Store.save(); S.ui.setTab = 'demo'; render();
+  toast('وضع العرض شغال — البيانات تجريبية', 'ok');
+}
+
+function stopDemoMode() {
+  const st = S.data.settings;
+  const bk = readDemoBackup();
+  let owner = (S.data.users || []).filter(u => !/^du-/.test(u.id));
+  if (!owner.length && bk && Array.isArray(bk.users)) owner = bk.users.filter(u => !/^du-/.test(u.id));
+  if (!owner.length) owner = (S.data.users || []).slice(0, 1);
+  const pharm = (bk && bk.settings && bk.settings.pharmacy) ? bk.settings.pharmacy : { name: '', branch: '', phone: '', address: '', taxId: '', crn: '' };
+  const lic = (bk && bk.settings && bk.settings.license) ? bk.settings.license : st.license;
+  S.data = emptyData({ license: lic, pharmacy: pharm, users: owner, settings: { ui: st.ui, drugClasses: st.drugClasses, drugClassNotes: st.drugClassNotes, print: st.print, pos: st.pos } });
+  S.session.shiftId = null;
+  Store.save(); S.ui.setTab = 'demo'; render();
+  toast('اتوقف وضع العرض — البرنامج فاضي', 'ok');
+}
+
+function restoreDemoBackup() {
+  const bk = readDemoBackup();
+  if (!bk || !Array.isArray(bk.items)) { toast('مفيش نسخة محفوظة', 'bad'); return; }
+  S.data = bk;
+  try { localStorage.removeItem(DEMO_BK); } catch (e) {}
+  S.session.shiftId = (S.data.shifts.find(s => s.status === 'open') || {}).id || null;
+  Store.save(); S.ui.setTab = 'demo'; render();
+  toast('رجعت بياناتك اللي قبل العرض', 'ok');
+}
+
 /* ===== HM Fly — settings ===== */
 Screens.settings = function () {
   const tab = S.ui.setTab || 'pharm';
   const st = S.data.settings;
-  const tabs = [['pharm', 'بيانات الصيدلية'], ['print', 'الفاتورة والطباعة'], ['keys', 'الاختصارات'], ['users', 'المستخدمون والصلاحيات'], ['backup', 'النسخ الاحتياطي'], ['lic', 'الترخيص والتفعيل'], ['theme', 'المظهر'], ['about', 'حول البرنامج']];
+  const tabs = [['pharm', 'بيانات الصيدلية'], ['print', 'الفاتورة والطباعة'], ['keys', 'الاختصارات'], ['users', 'المستخدمون والصلاحيات'], ['backup', 'النسخ الاحتياطي'], ['demo', 'وضع العرض'], ['lic', 'الترخيص والتفعيل'], ['theme', 'المظهر'], ['about', 'حول البرنامج']];
   let body = '';
   if (tab === 'pharm') {
     body = '<div class="panel"><div class="ph">بيانات الصيدلية</div><div class="pb" style="padding:10px">' +
@@ -47,6 +90,25 @@ Screens.settings = function () {
       '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn primary" data-export>نسخة احتياطية على الجهاز</button>' +
       '<button class="btn" data-import>استرجاع من ملف</button><button class="btn danger" data-reset>مسح كل البيانات والبدء من جديد</button></div>' +
       '<div class="mini" style="margin-top:10px">النسخة بتتحفظ تلقائي مع كل عملية. الملف بيطلع JSON تقدر تحفظه على فلاشة أو تبعته لنفسك.</div></div></div>';
+  } else if (tab === 'demo') {
+    const on = !!(S.data.meta && S.data.meta.demo);
+    const c = {
+      items: S.data.items.length, suppliers: S.data.suppliers.length,
+      customers: S.data.accounts.filter(a => a.type === 'customer').length, ins: S.data.accounts.filter(a => a.type === 'ins').length,
+      invoices: S.data.invoices.length, shifts: S.data.shifts.length,
+      purchases: (S.data.purchases || []).length, expenses: (S.data.expenses || []).length
+    };
+    body = '<div class="panel"><div class="ph">وضع العرض</div><div class="pb" style="padding:10px">' +
+      '<div class="tot-row"><span>حالة وضع العرض</span><span class="badge ' + (on ? 'gold' : 'green') + '">' + (on ? 'شغال — بيانات تجريبية' : 'مقفول') + '</span></div>' +
+      '<div class="mini" style="margin:8px 0 10px">وضع العرض بيحمّل صيدلية كاملة ببيانات تجريبية — أصناف لكل نوع علاج، موردين وأرصدتهم، عملاء وشركات تأمين، فواتير آخر 30 يوم، ورديات، طلبيات، ومصروفات — عشان أي حد يشوف البرنامج شغال. البيانات دي مش حقيقية، ومكتوب «وضع العرض — بيانات تجريبية» في الشريط فوق طول ما هو شغال. البرنامج عند العميل بيفتح فاضي، ووضع العرض بتشغّله انت بنفسك من هنا.</div>' +
+      (on ? '<div class="tbl-wrap"><table class="grid">' + cols([0,90]) + '><tbody>' +
+        [['أصناف', c.items], ['موردين', c.suppliers], ['عملاء', c.customers], ['شركات تأمين', c.ins], ['فواتير', c.invoices], ['ورديات', c.shifts], ['طلبيات', c.purchases], ['مصروفات', c.expenses]]
+          .map(r => '<tr><td>' + r[0] + '</td><td class="num">' + r[1] + '</td></tr>').join('') + '</tbody></table></div>' : '') +
+      '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">' +
+      (on ? '<button class="btn danger" data-demo-off>إيقاف وضع العرض ومسح بياناته</button>' : '<button class="btn primary" data-demo-on>تشغيل وضع العرض</button>') +
+      (demoBackupExists() ? '<button class="btn" data-demo-back>استرجاع بياناتي قبل العرض</button>' : '') +
+      '</div>' +
+      '<div class="mini" style="margin-top:10px">لما تشغّل وضع العرض بنحفظ نسخة من بياناتك الحالية على نفس الجهاز، وتقدر ترجعها بـ«استرجاع بياناتي قبل العرض». «إيقاف وضع العرض» بيمسح بيانات العرض ويسيب الترخيص وبيانات الصيدلية وصاحب الصيدلية بس.</div></div></div>';
   } else if (tab === 'lic') {
     body = '<div class="panel"><div class="ph">الترخيص والتفعيل</div><div class="pb" style="padding:10px">' +
       '<div class="tot-row"><span>اسم المرخَّص له</span><b>' + esc(st.license.owner) + '</b></div>' +
@@ -141,7 +203,17 @@ Screens.settings = function () {
         };
         inp.click();
       };
-      const rs = $('[data-reset]'); if (rs) rs.onclick = () => confirmBox('مسح كل البيانات', 'هتتمسح الأصناف والفواتير والحسابات كلها ويرجع البرنامج زي أول مرة. متأكد؟', () => { S.data = seedData(); Store.save(); S.session.userId = null; showLogin(); }, 'امسح كل حاجة');
+      const rs = $('[data-reset]'); if (rs) rs.onclick = () => confirmBox('مسح كل البيانات', 'هتتمسح الأصناف والمخزون والفواتير والحسابات والموردين والورديات كلها، والبرنامج يفتح فاضي من غير أي بيانات — الترخيص وبيانات الصيدلية والمستخدمين هيفضلوا. متأكد؟', () => {
+        const st = S.data.settings;
+        S.data = emptyData({ license: st.license, pharmacy: st.pharmacy, users: S.data.users, settings: { ui: st.ui, drugClasses: st.drugClasses, drugClassNotes: st.drugClassNotes, print: st.print, pos: st.pos } });
+        Store.save(); S.session.userId = null; showLogin(); toast('اتمسحت كل البيانات — البرنامج فاضي دلوقتي', 'ok');
+      }, 'امسح كل حاجة');
+      const don = $('[data-demo-on]');
+      if (don) don.onclick = () => confirmBox('تشغيل وضع العرض', 'هنحمّل بيانات تجريبية كاملة للعرض، وبياناتك الحالية بتتحفظ نسخة على الجهاز قبلها. تكمل؟', () => startDemoMode(), 'شغّل وضع العرض');
+      const doff = $('[data-demo-off]');
+      if (doff) doff.onclick = () => confirmBox('إيقاف وضع العرض', 'بيانات العرض هتتمسح والبرنامج يرجع فاضي — الترخيص وبيانات الصيدلية وصاحب الصيدلية بس. تكمل؟', () => stopDemoMode(), 'إيقاف ومسح');
+      const dbk = $('[data-demo-back]');
+      if (dbk) dbk.onclick = () => confirmBox('استرجاع بياناتك', 'هنرجّع البيانات اللي كانت على الجهاز قبل ما تشغّل وضع العرض.', () => restoreDemoBackup(), 'استرجاع');
       const ac = $('[data-act]'); if (ac) ac.onclick = async () => {
         const code = $('#l-code').value.trim();
         const chk = await checkCode(code, null);
