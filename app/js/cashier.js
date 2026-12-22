@@ -14,11 +14,12 @@ Screens.cashier = function () {
     '<td class="c mini">' + (i + 1) + '</td>' +
     '<td><b>' + esc(l.name) + '</b>' + (l.free ? ' <span class="badge gold">حر</span>' : '') + '</td>' +
     '<td class="mini">' + esc(l.company || '—') + '</td>' +
-    '<td class="num">' + esc(l.batch || '—') + '</td>' +
-    '<td class="num">' + (l.expiry ? esc(l.expiry.slice(0, 7).replace('-', '/')) : '—') + '</td>' +
+    '<td class="num" style="text-align:right">' + esc(l.batch || '—') + '</td>' +
+    '<td class="num" style="text-align:right">' + (l.expiry ? esc(l.expiry.slice(0, 7).replace('-', '/')) : '—') + '</td>' +
     '<td class="c"><input class="num" style="width:56px;height:24px;text-align:center" data-qty="' + i + '" value="' + l.qty + '"></td>' +
-    '<td class="num">' + fmt(l.price) + '</td>' +
-    '<td class="num money">' + fmt(l.price * l.qty) + '</td>' +
+    '<td class="num" style="text-align:right">' + fmt(l.price) + '</td>' +
+    '<td class="num money" style="text-align:right;font-weight:700">' + fmt(l.price * l.qty) + '</td>' +
+    '<td class="c num">' + (l.itemId ? DB.stock(l.itemId) : '—') + '</td>' +
     '<td class="c"><button class="del" data-del="' + i + '">✕</button></td></tr>').join('')
     : '<tr><td colspan="9"><div class="empty">الفاتورة فاضية — امسح باركود أو اكتب اسم الصنف فوق</div></td></tr>';
 
@@ -33,7 +34,7 @@ Screens.cashier = function () {
     '<div class="field"><label>الباركود — امسح الصنف أو اكتب اسمه</label>' +
     '<input id="scan" placeholder="امسح الباركود أو اكتب اسم الصنف ثم Enter..." autocomplete="off"></div>' +
     '<div class="mini" style="padding-bottom:7px">F2 بحث بالاسم · F7 تعديل الكمية</div></div></div>' +
-    '<div class="tbl-wrap"><table><thead><tr><th class="c">#</th><th>الصنف</th><th>الشركة</th><th>التشغيلة</th><th>الصلاحية</th><th class="c">كمية</th><th>السعر</th><th>الإجمالي</th><th class="c">حذف</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>' +
+    '<div class="tbl-wrap"><table class="inv">' + cols([43,0,102,74,80,60,69,71,64,55]) + '<thead><tr><th class="c">#</th><th>الصنف</th><th>الشركة</th><th>التشغيلة</th><th>الصلاحية</th><th class="c">كمية</th><th class="c">السعر</th><th class="c">الإجمالي</th><th class="c">الرصيد</th><th class="c">حذف</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>' +
     '</div>' +
     '<div class="col" style="width:330px;flex:0 0 330px;overflow:auto;padding-bottom:2px">' +
     '<div class="panel"><div class="ph">العميل <span class="badge gold" style="margin-right:auto">F3</span></div><div class="pb" style="padding:6px 8px">' +
