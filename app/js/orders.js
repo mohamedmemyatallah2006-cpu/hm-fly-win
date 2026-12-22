@@ -3,6 +3,10 @@ Screens.orders = function () {
   if (!S.ui.ord) S.ui.ord = { supplierId: (S.data.suppliers[0] || {}).id, no: S.data.meta.counter.purchase, date: ymd(new Date()), lines: [], extra: 0, discPct: 0, note: '' };
   const o = S.ui.ord;
   const sup = S.data.suppliers.find(s => s.id === o.supplierId) || {};
+  const q = (S.ui.ordQuery || '').toLowerCase();
+  const catIds = sup.items || [];
+  const supItems = S.data.items.filter(it => (!catIds.length || catIds.indexOf(it.id) >= 0) &&
+    (!q || it.name.toLowerCase().includes(q) || String(it.barcode).includes(q) || String(it.code).includes(q)));
   const lineNet = l => {
     const base = l.qty * l.cost;
     const afterD = base * (1 - (l.d1 || 0) / 100) * (1 - (l.d2 || 0) / 100);
@@ -34,10 +38,15 @@ Screens.orders = function () {
 
   const html = '<div class="row grow">' +
     '<div class="col" style="width:300px;flex:0 0 300px">' +
-    '<div class="panel"><div class="ph">بحث عن الأصناف المطلوبة من هذا المورد</div><div class="pb" style="padding:8px;display:flex;flex-direction:column;gap:6px">' +
-    '<div class="field"><label>اسم الصنف أو الباركود — Enter يضيفه</label><input id="osearch" placeholder="امسح أو اكتب..." autocomplete="off"></div>' +
-    '<div class="grid2"><button class="btn" data-ofetch>جلب نواقص المورد <kbd>F9</kbd></button><button class="btn" data-olast>آخر طلبية <kbd>F8</kbd></button></div>' +
-    '<div class="mini">النواقص = أصناف تحت الحد الأدنى عند نفس الشركة.</div></div></div>' +
+    '<div class="panel grow"><div class="ph">أصناف المورد <span class="badge" style="margin-right:auto">' + supItems.length + '</span></div>' +
+    '<div class="pb" style="padding:6px;display:flex;flex-direction:column;gap:6px">' +
+    '<input id="osearch" placeholder="امسح الباركود أو اكتب الاسم ثم Enter..." autocomplete="off">' +
+    '<div class="grid2"><button class="btn sm" data-ofetch>جلب النواقص <kbd>F9</kbd></button><button class="btn sm" data-olast>آخر طلبية <kbd>F8</kbd></button></div>' +
+    '<div class="tbl-wrap" style="max-height:none;flex:1"><table class="grid">' + cols([0, 56, 50]) +
+    '<thead><tr><th>الصنف</th><th class="c">الرصيد</th><th class="c">أضف</th></tr></thead><tbody>' +
+    (supItems.length ? supItems.map(it => '<tr><td>' + esc(it.name) + '<div class="mini">' + esc(it.company) + '</div></td><td class="c num">' + DB.stock(it.id) + '</td>' +
+      '<td class="c"><button class="btn sm" data-oitem="' + it.id + '">+</button></td></tr>').join('') : '<tr><td colspan="3"><div class="empty">مفيش أصناف مربوطة بالمورد ده — أي صنف بتضيفه للطلبية بيرتبط بيه تلقائياً</div></td></tr>') +
+    '</tbody></table></div></div></div>' +
     '<div class="panel"><div class="ph">بيانات الفاتورة</div><div class="pb" style="padding:8px;font-size:12px">' +
     '<div class="field"><label>المورد</label><select id="osup">' + S.data.suppliers.map(s => '<option value="' + s.id + '"' + (s.id === o.supplierId ? ' selected' : '') + '>' + esc(s.name) + '</option>').join('') + '</select></div>' +
     '<div class="grid2" style="margin-top:6px"><div class="field"><label>رقم الفاتورة</label><input id="ono" class="num" value="' + o.no + '"></div>' +
@@ -61,7 +70,8 @@ Screens.orders = function () {
     '<div class="field"><label>خصم على الفاتورة %</label><input id="odisc" class="num" value="' + (o.discPct || 0) + '"></div></div>' +
     '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
     '<button class="btn" data-ocancel>إلغاء <kbd>Esc</kbd></button>' +
-    '<button class="btn" data-oprint>طباعة الفاتورة <kbd>Ctrl+P</kbd></button>' +
+    '<button class="btn" data-oprint>طباعة A4 <kbd>Ctrl+P</kbd></button>' +
+    '<button class="btn" data-oreturn>مرتجع للمورد <kbd>Ctrl+R</kbd></button>' +
     '<button class="btn gold" data-osave>حفظ الطلبية <kbd>Ctrl+S</kbd></button>' +
     '<button class="btn primary" data-orecv>حفظ واستلام للمخزون</button>' +
     '<div style="margin-right:auto;display:flex;gap:14px;align-items:center;font-size:12px">' +
@@ -81,7 +91,9 @@ Screens.orders = function () {
         render();
       };
       const os = $('#osearch');
+      os.oninput = () => { S.ui.ordQuery = os.value; const v = os.value; render(); const el = $('#osearch'); if (el) { el.focus(); el.setSelectionRange(v.length, v.length); } };
       os.onkeydown = e => { if (e.key !== 'Enter') return; const it = DB.findCode(os.value); if (!it) { toast('مفيش صنف بالاسم ده', 'bad'); return; } add(it); };
+      $$('[data-oitem]').forEach(b => b.onclick = () => add(DB.item(b.dataset.oitem)));
       $$('[data-oq]').forEach(i2 => i2.onchange = () => { o.lines[+i2.dataset.oq].qty = Math.max(1, num(i2.value)); render(); });
       $$('[data-ocost]').forEach(i2 => i2.onchange = () => { o.lines[+i2.dataset.ocost].cost = num(i2.value); render(); });
       $$('[data-otax]').forEach(i2 => i2.onchange = () => { o.lines[+i2.dataset.otax].tax = Math.max(0, Math.min(100, num(i2.value))); render(); });
@@ -107,7 +119,8 @@ Screens.orders = function () {
       };
       $('[data-olast]').onclick = () => { const p = (S.data.purchases || [])[0]; if (!p) { toast('مفيش طلبية سابقة', 'bad'); return; } o.lines = p.lines.map(l => ({ itemId: l.itemId, name: l.name, qty: l.qty, salePrice: (DB.item(l.itemId) || {}).price || 0, tax: 0, d1: 0, d2: 0, cost: l.cost, expiry: ymd(new Date(Date.now() + 365 * 86400000)), bonus: 0 })); render(); toast('اتنسخت آخر طلبية', 'ok'); };
       $('[data-ocancel]').onclick = () => { S.ui.ord = null; render(); };
-      $('[data-oprint]').onclick = () => printHtml('<h3>فاتورة الشراء ' + o.no + '</h3><div>' + esc((S.data.suppliers.find(s => s.id === o.supplierId) || {}).name || '') + ' — ' + o.date + '</div>' + o.lines.map(l => '<div>' + esc(l.name) + ' — ' + l.qty + ' × ' + fmt(l.cost) + '</div>').join('') + '<div><b>الإجمالي: ' + fmt(net) + '</b></div>');
+      $('[data-oprint]').onclick = () => printOrderA4(o, net, invDisc, baseTotal, taxTotal);
+      $('[data-oreturn]').onclick = () => supplierReturnDialog(o.supplierId);
       $('[data-osave]').onclick = () => saveOrder(false);
       $('[data-orecv]').onclick = () => saveOrder(true);
     }
@@ -128,6 +141,8 @@ function saveOrder(receive) {
   S.data.purchases = S.data.purchases || [];
   S.data.purchases.unshift(po);
   S.data.meta.counter.purchase = Math.max(S.data.meta.counter.purchase + 1, o.no + 1);
+  const supRec = S.data.suppliers.find(s => s.id === o.supplierId);
+  if (supRec) { supRec.items = supRec.items || []; o.lines.forEach(l => { if (supRec.items.indexOf(l.itemId) < 0) supRec.items.push(l.itemId); }); }
   if (receive) {
     o.lines.forEach(l => {
       S.data.batches.push({ id: uid('bt'), itemId: l.itemId, batch: 'P' + Math.floor(1000 + Math.random() * 8999), expiry: l.expiry || ymd(new Date(Date.now() + 365 * 86400000)), qty: l.qty + (l.bonus || 0), price: l.salePrice || 0 });
@@ -140,4 +155,63 @@ function saveOrder(receive) {
   S.ui.ord = null;
   render();
   toast('اتحفظت الطلبية ' + po.no + (receive ? ' ودخلت المخزون' : ' (من غير استلام)'), 'ok');
+}
+
+/* A4 supplier invoice */
+function printOrderA4(o, net, invDisc, baseTotal, taxTotal) {
+  const st = S.data.settings, sup = S.data.suppliers.find(s => s.id === o.supplierId) || {};
+  const rows = o.lines.map((l, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc((DB.item(l.itemId) || {}).code || '') + '</td><td>' + esc(l.name) + '</td>' +
+    '<td>' + l.qty + '</td><td>' + fmt(l.cost) + '</td><td>' + (l.d1 || 0) + '%</td><td>' + (l.d2 || 0) + '%</td><td>' + (l.tax || 0) + '%</td>' +
+    '<td>' + esc(l.expiry || '') + '</td><td>' + (l.bonus || 0) + '</td><td>' + fmt(l.qty * l.cost) + '</td></tr>').join('');
+  const html = '<!--A4--><div style="font-size:12px">' +
+    '<div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #6d1b33;padding-bottom:6px">' +
+    '<div><div style="font-size:16px;font-weight:700;color:#6d1b33">' + esc(st.pharmacy.name) + (st.pharmacy.branch ? ' — ' + esc(st.pharmacy.branch) : '') + '</div>' +
+    '<div>' + esc(st.pharmacy.address) + '</div><div>ت: ' + esc(st.pharmacy.phone) + ' — س.ت: ' + esc(st.pharmacy.taxId) + '</div></div>' +
+    '<div style="text-align:left"><div style="font-size:15px;font-weight:700">فاتورة الشراء ' + esc(String(o.no)) + '</div>' +
+    '<div>التاريخ: ' + esc(o.date) + '</div></div></div>' +
+    '<div style="margin:8px 0"><b>المورد:</b> ' + esc(sup.name || '') + ' &nbsp; <b>هاتف:</b> ' + esc(sup.phone || '') + ' &nbsp; <b>السداد:</b> ' + (sup.term || 30) + ' يوم</div>' +
+    '<table style="width:100%;border-collapse:collapse;font-size:11px">' +
+    '<thead><tr style="background:#ecd9a8"><th>#</th><th>الكود</th><th>الصنف</th><th>الكمية</th><th>التكلفة</th><th>خصم أساسي</th><th>خصم إضافي</th><th>ضريبة</th><th>الصلاحية</th><th>بونص</th><th>الإجمالي</th></tr></thead>' +
+    '<tbody>' + rows + '</tbody></table>' +
+    '<div style="margin-top:8px;display:flex;justify-content:flex-start;gap:24px">' +
+    '<div>المجموع الأساسي: <b>' + fmt(baseTotal) + '</b></div><div>الضريبة: <b>' + fmt(taxTotal) + '</b></div>' +
+    '<div>خصم الفاتورة: <b>' + fmt(invDisc) + '</b></div><div>تكاليف إضافية: <b>' + fmt(o.extra || 0) + '</b></div>' +
+    '<div style="font-size:14px">المجموع الكلي: <b>' + fmt(net) + '</b></div></div>' +
+    '<div style="margin-top:24px;display:flex;justify-content:space-between"><div>توقيع المستلم: ................</div><div>توقيع المورد: ................</div></div></div>';
+  printHtml(html, 'a4');
+}
+
+/* return to supplier */
+function supplierReturnDialog(supplierId) {
+  const sup = S.data.suppliers.find(s => s.id === supplierId) || {};
+  const cat = (sup.items || []).map(id => DB.item(id)).filter(Boolean);
+  modal({
+    title: 'مرتجع للمورد — ' + (sup.name || ''), width: 560,
+    body: '<div class="field"><label>الصنف</label><select id="ritem">' + (cat.length ? cat : S.data.items).map(it => '<option value="' + it.id + '">' + esc(it.name) + '</option>').join('') + '</select></div>' +
+      '<div class="grid3"><div class="field"><label>الكمية</label><input id="rqty" class="num" value="1"></div>' +
+      '<div class="field"><label>سعر الشراء</label><input id="rcost" class="num" value="0"></div>' +
+      '<div class="field"><label>السبب</label><input id="rwhy" placeholder="قريب الصلاحية / تالف"></div></div>' +
+      '<div class="mini">المرتجع بيخصم من المخزون (الأقرب انتهاءً أولاً) وبيتسجل على حساب المورد.</div>',
+    footer: '<button class="btn primary" data-ok>تنفيذ المرتجع</button><button class="btn" data-close>إلغاء</button>',
+    onMount(m, close) {
+      const sel = $('#ritem', m);
+      const setCost = () => { const it = DB.item(sel.value); $('#rcost', m).value = it ? it.cost : 0; };
+      sel.onchange = setCost; setCost();
+      $('[data-ok]', m).onclick = () => {
+        const itemId = sel.value, qty = Math.max(1, num($('#rqty', m).value)), cost = num($('#rcost', m).value), why = $('#rwhy', m).value;
+        const it = DB.item(itemId);
+        let left = qty;
+        S.data.batches.filter(b => b.itemId === itemId && b.qty > 0).sort((a, b) => a.expiry.localeCompare(b.expiry)).forEach(b => {
+          if (!left) return; const take = Math.min(left, b.qty); b.qty -= take; left -= take;
+        });
+        if (left > 0) { toast('المخزون أقل من الكمية المطلوبة', 'bad'); return; }
+        S.data.supplierReturns = S.data.supplierReturns || [];
+        S.data.supplierReturns.unshift({ id: uid('sr'), at: nowISO(), supplierId, itemId, name: it.name, qty, cost, total: qty * cost, why, userId: S.session.userId });
+        const acc = S.data.accounts.find(a => a.type === 'supplier' && a.name === sup.name);
+        if (acc) acc.balance = (acc.balance || 0) + qty * cost;
+        Store.save(); close(); render();
+        toast('اتسجل مرتجع ' + qty + ' × ' + it.name + ' على ' + sup.name, 'ok');
+      };
+    }
+  });
 }
