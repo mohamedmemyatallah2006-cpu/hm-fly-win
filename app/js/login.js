@@ -10,10 +10,10 @@ function loginHtml() {
     '<span class="num">' + dstr(new Date()) + ' ' + tstr(new Date()) + '</span>' +
     '<span style="background:#4d1122;border:1px solid #8a5c33;border-radius:12px;padding:1px 9px">دخول النظام</span></div>' +
     '<div style="display:flex;align-items:center;gap:8px"><b style="color:#fbeecb">HM Fly</b><span style="font-size:10px;color:#e3cba2">برنامج إدارة الصيدليات</span>' +
-    '<span style="width:26px;height:26px;border-radius:5px;background:linear-gradient(160deg,#f0d98c,#c9a227);color:#4a2c0c;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:11px">HM</span></div></div>' +
+    '<img src="icon.png" style="width:26px;height:26px;border-radius:5px" alt="HM Fly"></div></div>' +
     '<div class="login-card" style="grid-template-columns:380px 1fr">' +
     '<div class="login-side">' +
-    '<h2><span style="width:30px;height:30px;border-radius:6px;background:linear-gradient(160deg,#f0d98c,#c9a227);color:#4a2c0c;font-weight:900;display:inline-flex;align-items:center;justify-content:center;font-size:12px">HM</span> HM Fly</h2>' +
+    '<h2><img src="icon.png" style="width:34px;height:34px;border-radius:7px" alt="HM Fly"> HM Fly</h2>' +
     '<div style="font-size:11px;color:#e3cba2">برنامج إدارة الصيدليات</div>' +
     '<ul><li>بيع بالباركود مع التشغيلة والصلاحية</li><li>مخزون ونواقص وطلبيات الموردين</li>' +
     '<li>حسابات العملاء وشركات التأمين</li><li>تقارير وورديات وخزينة</li></ul>' +
