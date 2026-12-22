@@ -43,6 +43,8 @@ function seedData() {
     { id: 'sp-2', name: 'المتحدة للأدوية', phone: '047 233 1122', term: 15, code: '204' },
     { id: 'sp-3', name: 'فارما أوفرسيز', phone: '010 1234 5678', term: 45, code: '311' }
   ];
+  const byCompany = { 'GSK': 'sp-1', 'Novartis': 'sp-1', 'Sigma': 'sp-2', 'EIPICO': 'sp-2', 'Amriya': 'sp-2', 'Eva Pharma': 'sp-3', 'Medical Union': 'sp-3', 'Rameda': 'sp-3' };
+  suppliers.forEach(sp => { sp.items = items.filter(it => byCompany[it.company] === sp.id).map(it => it.id); });
 
   const accounts = [
     { id: 'ac-1', type: 'customer', name: 'أ. محمود عبد الله', phone: '01012345678', balance: 187.5 },
