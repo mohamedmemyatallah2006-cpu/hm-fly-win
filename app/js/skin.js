@@ -1,3 +1,5 @@
+const SKIN_VER = '1.0.9';
+
 /* ===== HM Fly — Pharma Fly skin (v1.0.9) =====
    Loaded last: replaces the window chrome (title bar, maroon menu bar with
    «الثيمات», sidebar with clock/hotkeys/credit), adds the home screen,
@@ -115,7 +117,7 @@ function pharmBox() {
   const exp = st.license && st.license.expires ? dstr(st.license.expires) : '—';
   return '<div class="pharm">' +
     '<div class="n">HM <em>◆</em> FLY</div>' +
-    '<div class="v">Version: ' + esc(APP_VERSION) + '</div>' +
+    '<div class="v">Version: ' + esc(SKIN_VER) + '</div>' +
     '<div class="s">الترخيص صالح حتى ' + esc(exp) + '</div>' +
     '</div>';
 }
@@ -344,7 +346,7 @@ function loginHtml() {
   const row = (l, v) => '<div style="display:flex;justify-content:space-between;font-size:10px;padding:1px 0"><span>' + l + '</span><b>' + v + '</b></div>';
   return '<div class="win">' + titlebar() +
     '<div class="mbar"><span class="on">دخول النظام</span>' +
-    '<span style="margin-right:auto;font-size:10px;color:#f3d9df">الإصدار ' + esc(APP_VERSION) + '</span></div>' +
+    '<span style="margin-right:auto;font-size:10px;color:#f3d9df">الإصدار ' + esc(SKIN_VER) + '</span></div>' +
     '<div class="login-wrap2">' +
       '<div class="panel" style="width:920px;flex:0 0 auto;margin-top:0">' +
         '<div class="ph">دخول النظام</div>' +
@@ -372,7 +374,7 @@ function loginHtml() {
             row('الترخيص', '<span class="num">' + esc(st.license.code || '—') + '</span>') +
             row('صالح حتى', '<span class="num">' + (st.license.expires ? dstr(st.license.expires) : '—') + '</span>') +
             row('الوردية', sh ? 'مفتوحة ' + tstr(sh.openedAt) : 'مقفولة') +
-            row('النسخة', esc(APP_VERSION)) +
+            row('النسخة', esc(SKIN_VER)) +
             '<div style="margin-top:6px;border-top:1px solid #ddd0c2;padding-top:5px;font-size:10px;color:#6b5b52">' +
             'نسيت كلمة المرور؟ المدير يقدر يغيرها من الإعدادات.</div>' +
           '</div>' +
@@ -412,7 +414,7 @@ function showActivation() {
             row('الحالة', S.lic.ok ? '<span style="color:#1f7a45">مفعّل</span>' : '<span style="color:#7b1f33">غير مفعّل</span>') +
             row('ينتهي في', '<span class="num">' + (st.license.expires ? dstr(st.license.expires) : '—') + '</span>') +
             row('الصيدلية', esc(st.pharmacy.name || '—')) +
-            row('النسخة', esc(APP_VERSION)) +
+            row('النسخة', esc(SKIN_VER)) +
             '<div class="lock-note" style="margin-top:6px">' + esc(S.lic.msg || 'البرنامج محتاج كود اشتراك للصيدلية دي') + '</div>' +
             '<div style="margin-top:6px;border-top:1px solid #ddd0c2;padding-top:5px;font-size:10px;color:#6b5b52">' +
             'الكود بيجي من الموزع بعد الدفع، وبيتجدد كل سنة.<br>للاشتراك: واتساب <b class="num">+20 101 170 3980</b></div>' +
