@@ -11,7 +11,7 @@ function dataFile() { return path.join(app.getPath('userData'), 'data.json'); }
 function createWindow() {
   win = new BrowserWindow({
     width: 1366, height: 768, minWidth: 1280, minHeight: 700,
-    backgroundColor: '#f8f2e2', title: 'HM Fly',
+    backgroundColor: '#faf8f4', title: 'HM Fly', frame: false,
     icon: path.join(__dirname, 'build', 'icon.ico'),
     autoHideMenuBar: true, show: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, spellcheck: false }
@@ -128,6 +128,9 @@ app.whenReady().then(async () => {
     catch (e) { return { ok: false, error: String(e && e.message) }; }
   });
   ipcMain.on('app:quit', () => app.quit());
+  ipcMain.on('win:min', () => { try { if (win) win.minimize(); } catch (e) {} });
+  ipcMain.on('win:max', () => { try { if (!win) return; if (win.isMaximized()) win.unmaximize(); else win.maximize(); } catch (e) {} });
+  ipcMain.on('win:close', () => { try { app.quit(); } catch (e) {} });
 
   createWindow();
 
@@ -168,6 +171,39 @@ const TEST_SCRIPT = `
     // cashier sale
     S.ui.cart = []; S.ui.discount = 0;
     go('cashier');
+    // window chrome (Pharma Fly layout)
+    ok('title bar + menu bar render', !!document.querySelector('.tbar') && !!document.querySelector('.mbar'));
+    ok('menu bar carries the nine menus', document.querySelectorAll('.mbar [data-menu]').length === 9, 'menus=' + document.querySelectorAll('.mbar [data-menu]').length);
+    ok('window buttons (min/max/close)', document.querySelectorAll('.tbar .btns i').length === 3);
+    ok('sidebar credit line', /01011703980/.test((document.querySelector('.side .foot') || {}).textContent || ''));
+    ok('sidebar hotkeys listed', document.querySelectorAll('.side .keys div').length >= 10, 'keys=' + document.querySelectorAll('.side .keys div').length);
+    ok('pharmacy box shows the version', ((document.querySelector('.pharm .v') || {}).textContent || '').indexOf('1.0.9') >= 0, (document.querySelector('.pharm .v') || {}).textContent);
+    const hdrPh = document.querySelector('.panel > .ph');
+    ok('panel header is a maroon bar when it carries buttons', /123|7b1f33/i.test(getComputedStyle(hdrPh).backgroundColor), getComputedStyle(hdrPh).backgroundColor);
+    S.ui.screen = 'home'; render();
+    await new Promise(r => setTimeout(r, 160));
+    const tabPh = document.querySelector('#screen .panel > .ph');
+    ok('gold tab sits above the panel frame', getComputedStyle(tabPh).position === 'absolute', getComputedStyle(tabPh).position);
+    S.ui.screen = 'cashier'; render();
+    await new Promise(r => setTimeout(r, 160));
+    const thStyle = getComputedStyle(document.querySelector('thead th') || document.body);
+    ok('table headers are maroon', /123|7b1f33/i.test(thStyle.backgroundColor), thStyle.backgroundColor);
+
+    // themes menu holds our themes and switches them
+    document.querySelector('[data-menu="themes"]').click();
+    const tdrop = document.querySelector('[data-drop="themes"]');
+    ok('themes menu opens with our themes', !!tdrop && tdrop.classList.contains('open') && tdrop.querySelectorAll('b').length >= 3,
+      tdrop ? 'items=' + tdrop.querySelectorAll('b').length : 'no menu');
+    const pick = tdrop.querySelectorAll('b')[1];
+    const pickName = (pick.textContent || '').trim();
+    pick.click();
+    await new Promise(r => setTimeout(r, 150));
+    ok('themes menu switches the theme', document.body.classList.contains('theme-mint') && themeId() === 'mint', 'picked=' + pickName + ' class=' + document.body.className);
+    setTheme('wine');
+    await new Promise(r => setTimeout(r, 100));
+    ok('theme back to wine from the menu test', !document.body.classList.contains('theme-mint') && themeId() === 'wine');
+
+
     const T1 = S.data.items[0], T2 = S.data.items[1], T3 = S.data.items[2];
     const it = DB.findCode(T1.barcode);
     ok('barcode lookup', !!it, it && it.name);
@@ -409,13 +445,22 @@ const TEST_SCRIPT = `
     document.querySelector('[data-save-pharm]').click();
     ok('settings saved', S.data.settings.pharmacy.branch === 'كفر الشيخ');
 
+    // activation screen (fresh install) in the legacy skin
+    showActivation();
+    await new Promise(r => setTimeout(r, 250));
+    ok('activation screen shows code + shop + license status', !!document.getElementById('code') && !!document.getElementById('shop') &&
+      /تفعيل البرنامج/.test(document.body.innerText) && /حالة الترخيص/.test(document.body.innerText));
+    ok('activation screen carries the credit line', /01011703980/.test(document.body.innerText));
+    S.ui.screen = 'cashier'; render();
+    await new Promise(r => setTimeout(r, 200));
+
     // every screen renders
-    const expect = { cashier: 'الفاتورة', items: 'الأصناف', stock: 'المخزون', shortages: 'النواقص', po: 'أصناف الطلبية', accounts: 'العملاء', reports: 'التقارير', settings: 'الإعدادات', shifts: 'الوردية', purchases: 'المشتريات', orders: 'أصناف الفاتورة' };
+    const expect = { home: 'الرئيسية', themes: 'الثيمات', cashier: 'الفاتورة', items: 'الأصناف', stock: 'المخزون', shortages: 'النواقص', po: 'أصناف الطلبية', accounts: 'العملاء', reports: 'التقارير', settings: 'الإعدادات', shifts: 'الوردية', purchases: 'المشتريات', orders: 'أصناف الفاتورة' };
     for (const k of Object.keys(expect)) {
       try {
         S.ui.screen = k; render();
         await new Promise(r => setTimeout(r, 120));
-        const bar = !!document.querySelector('.topbar');
+        const bar = !!document.querySelector('.tbar');
         const body = document.body.innerText || '';
         const navCount = document.querySelectorAll('[data-nav]').length;
         const btnCount = document.querySelectorAll('button').length;
@@ -456,7 +501,7 @@ async function runSelftest() {
   } catch (e) { out.test = { result: 'ERROR', errors: [String(e && e.message)] }; }
   try {
     fs.mkdirSync(OUT_DIR, { recursive: true });
-    const shots = ['login', 'cashier', 'items', 'stock', 'po', 'shifts', 'accounts', 'reports', 'settings'];
+    const shots = ['login', 'home', 'themes', 'cashier', 'items', 'stock', 'po', 'shifts', 'accounts', 'reports', 'settings'];
     for (const s of shots) {
       if (s === 'login') {
         await win.webContents.executeJavaScript("S.session.userId=null; showLogin(); 1", true);
@@ -467,7 +512,13 @@ async function runSelftest() {
       const img = await win.webContents.capturePage();
       fs.writeFileSync(path.join(OUT_DIR, 'shot-' + s + '.png'), img.toPNG());
     }
-    out.screenshots = shots.length;
+    await win.webContents.executeJavaScript("showActivation(); 1", true);
+    await new Promise(r => setTimeout(r, 450));
+    const imgA = await win.webContents.capturePage();
+    fs.writeFileSync(path.join(OUT_DIR, 'shot-activation.png'), imgA.toPNG());
+    await win.webContents.executeJavaScript("S.ui.screen='home'; render(); 1", true);
+    await new Promise(r => setTimeout(r, 300));
+    out.screenshots = shots.length + 1;
     fs.writeFileSync(path.join(OUT_DIR, 'selftest-result.json'), JSON.stringify(out, null, 1), 'utf8');
   } catch (e) { out.error = String(e && e.message); }
   console.log('SELFTEST ' + JSON.stringify(out));
